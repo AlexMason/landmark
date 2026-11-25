@@ -18,7 +18,7 @@ If any step cannot be completed as written, stop, say what is missing, and offer
 
 ## Steps
 
-### 1. Gather the four fields
+### 1. Gather the fields
 
 From what the user has said, draft:
 
@@ -27,7 +27,12 @@ From what the user has said, draft:
 - **Current state** — what happens today, concretely. For a bug: how to reproduce.
 - **Desired state** — what should happen instead, concretely. Acceptance criteria if the user can give them.
 
-Ask only for what is genuinely missing or ambiguous, in one batch. Do not research the codebase here beyond what is needed to describe current state accurately (e.g. confirming a file or command the user named exists). Do not propose solutions. If the user starts designing, capture a one-line pointer under desired state ("user suggests X; evaluate in planning") and move on.
+And ask for two workflow choices; they are not design, and the plan phase needs them:
+
+- **Mode** — `interactive` (default) or `automated`. In automated mode, once the user approves the plan, implementation, review, and the fixes for related findings run back to back without prompts. The user is next involved at the manual-review hand-over, or earlier if the run hits a stop condition (a missing tool, a plan deviation, a failure it cannot fix). Automated mode never approves, signs off, files, or merges.
+- **Manual review** — should the agent bring up a dev server so the user can test by hand once the review is done? `yes` | `no`. Ask only when `dev_environment` in the settings block is non-empty. If it is empty, record `no` and tell the user that no dev environment is configured, so manual review will be steps only.
+
+Ask only for what is genuinely missing or ambiguous, in one batch (the two workflow choices included). Do not research the codebase here beyond what is needed to describe current state accurately (e.g. confirming a file or command the user named exists). Do not propose solutions. If the user starts designing, capture a one-line pointer under desired state ("user suggests X; evaluate in planning") and move on.
 
 ### 2. Duplicate check
 
@@ -53,6 +58,10 @@ Body format:
 
 ## Desired state
 ...
+
+## Workflow
+Mode: <interactive | automated>
+Manual review: <yes | no>
 ```
 
 If `gh` fails for auth or permission reasons, **stop** and offer two alternatives: fix auth and retry, or switch this repo to `issue_tracker: file` (edit the settings block, tell the user, then continue below). Use `gh` for every GitHub operation; never fall back to `curl`, raw API calls, or browser steps.

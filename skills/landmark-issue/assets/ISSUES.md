@@ -15,6 +15,8 @@ Next ID: 1
 - **Opened:** YYYY-MM-DD
 - **Current state:** What happens today, concretely.
 - **Desired state:** What should happen instead, concretely.
+- **Mode:** interactive        # interactive | automated
+- **Manual review:** no        # yes | no — bring up a dev server for manual review
 - **Plan:** docs/plans/YYYYMMDD-1-short-title.md
 -->
 

@@ -5,6 +5,11 @@ type: <feature | fix | chore | docs>
 branch: <type>/<n>-<slug>
 status: draft
 created: <YYYY-MM-DD>
+mode: <interactive | automated>
+manual_review: <true | false>
+workspace: ""                 # worktree | in-place | existing-branch — set at implementation start (plan approval in automated mode)
+work_branch: ""               # only with existing-branch: the branch committed to directly
+base: ""                      # only with existing-branch: that branch's tip when the work started
 pr: ""
 ---
 

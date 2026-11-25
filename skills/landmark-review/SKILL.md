@@ -1,6 +1,6 @@
 ---
 name: landmark-review
-description: Review an implemented Landmark branch with three fresh-context reviewers (plan conformance & correctness, code quality, security & scalability), reconcile their findings, fix or file them, then hand the user a running environment for manual review. Use when the user says "review", "code review", or a plan has status implemented or in-review.
+description: Review an implemented Landmark branch with three fresh-context reviewers (plan conformance & correctness, code quality, security & scalability), reconcile their findings, fix or file them, then hand the user a manual-review package (a running dev environment when the plan asks for one). Runs unattended through the fixes when the plan's mode is automated. Use when the user says "review", "code review", or a plan has status implemented or in-review.
 ---
 
 # landmark-review
@@ -11,8 +11,8 @@ Independent eyes on the diff before it leaves the branch. The reviewers must not
 
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`.
 2. Locate the plan (named by the user, or the single plan with `status: implemented` or `in-review`; ask if several; **stop** if none).
-3. Validate `status`: `implemented` → fresh review; `in-review` → read the plan's **Review** section, which records the mode chosen and how far it got, and resume there (if the section is empty, start at step 2); anything else → **stop** and explain.
-4. Work in the branch's worktree: find it with `git worktree list --porcelain`. If there is none, create it at `../<repo>.worktrees/<branch with / replaced by ->` with `git worktree add` (`<repo>` is the main checkout's directory name; if the main checkout has the branch checked out, **stop** and ask when it is dirty, otherwise `git checkout <integration_branch>` there first). Run every command from the worktree. If it has uncommitted changes, **stop** and ask the user to commit or stash.
+3. Validate `status`: `implemented` → fresh review; `in-review` → read the plan's **Review** section, which records the mode chosen and how far it got, and resume there (if the section is empty, or holds only a `Mode:` line recorded at plan approval, start at step 2); anything else → **stop** and explain.
+4. Enter the workspace named by the plan's `workspace:` field. The *work branch* is the plan's `branch`, except for `existing-branch`, where it is `work_branch`. `worktree` → find the work branch's worktree with `git worktree list --porcelain`; if there is none, create it at `../<repo>.worktrees/<branch with / replaced by ->` with `git worktree add` (`<repo>` is the main checkout's directory name; if the main checkout has the branch checked out, **stop** and ask when it is dirty, otherwise `git checkout <integration_branch>` there first). `in-place` and `existing-branch` → the main checkout (first entry of `git worktree list`); if it is not on the work branch, **stop** and ask when it is dirty, otherwise `git checkout <work branch>`. `workspace` empty → **stop**: the plan was never implemented through `landmark-implement`; suggest it. Run every command from the workspace. If it has uncommitted changes, **stop** and ask the user to commit or stash.
 
 ## Rule
 
@@ -28,9 +28,11 @@ Set `status: in-review`. Commit: `docs: #<n> in review`.
 
 Determine honestly whether you have a tool that runs a separate agent with its own context (a sub-agent, task, or worker tool) and returns its output.
 
+If the plan's **Review** section already records a `Mode:` (automated mode records it at plan approval), do not ask: follow that mode's branch below. For `sub-agents`, still confirm the tool exists; if it does not, **stop** and say so.
+
 **Yes →** record `Mode: sub-agents` under the plan's **Review** section, commit `docs: #<n> review started`, and proceed to step 3.
 
-**No →** **stop** and offer these documented alternatives, in order of preference. Do not pick one for the user. Once chosen, record `Mode: <a|b|c>` under **Review** and commit before doing anything else, so a resumed session knows what was started.
+**No →** **stop** and offer these documented alternatives, in order of preference. Do not pick one for the user. Once chosen, record `Mode: <a|b|c>` under **Review** and commit before doing anything else, so a resumed session knows what was started. When the plan's `mode` is `automated` and no review mode was recorded, offer only (a) and (c) (or switching the plan to `interactive`); (b) needs the human mid-run.
 
 - **(a) Shell-driven.** If the harness has a non-interactive mode invokable from the shell (a `-p`/`--prompt` flag or similar), write each lens prompt to a temp file outside the repo and run three separate invocations, collecting their output. Continue at step 4.
 - **(b) User-driven.** Write the three filled-in lens prompts to `docs/reviews/<plan-basename>.md` (create the directory), commit it, and ask the user to run each in a fresh session and paste the findings back. End the turn. When the findings arrive — possibly in a new session — resume at step 4; delete the prompts file at step 5.
@@ -41,8 +43,9 @@ Determine honestly whether you have a tool that runs a separate agent with its o
 Read `references/lenses.md` in this skill's directory. For each lens (A, B, C), build the prompt from the common preamble plus that lens, filling in:
 
 - `{plan_path}` — the plan file
-- `{branch}` — from the plan's frontmatter
-- `{base_branch}` — `integration_branch` from settings
+- `{branch}` — the work branch
+- `{base}` — the plan's `base` commit for `existing-branch`; otherwise `integration_branch` from settings
+- `{diff_range}` — `<base>..<branch>` for `existing-branch`; otherwise `<integration_branch>...<branch>` (use `origin/<integration_branch>` when a remote exists)
 
 Give each reviewer **nothing else**: not the implementation conversation, not your own opinion of the code. Run the three in parallel where the harness allows.
 
@@ -60,21 +63,29 @@ Merge the three result sets:
 
 ### 5. Present and act
 
-Show the user the reconciled list, grouped by classification, ordered by severity.
+**Interactive (`mode: interactive`).** Show the user the reconciled list, grouped by classification, ordered by severity.
 
 - For each **related** finding, offer to fix now. Each fix is its own commit: `fix: <summary> (#<n> review)`. Re-run tests after fixes.
 - For each **unrelated** finding, offer to open an issue with `landmark-issue` (current state = the finding, desired state = the suggestion). Invoke it if the harness lets skills call skills; otherwise list the issues to open and let the user run it.
-- Record everything — findings, fixes, issues opened, dismissals with reasons — under the plan's **Review** section. If `docs/reviews/<plan-basename>.md` exists, delete it. Commit: `docs: #<n> review findings`.
+
+**Automated (`mode: automated`).** Do not ask anything.
+
+- Fix every **related** finding except `nit`s, each as its own commit: `fix: <summary> (#<n> review)`. Re-run tests after the fixes. A fix that would need a plan amendment is a deviation: **stop** under the deviation rule in `landmark-implement`, and wait for the user. A fix whose tests keep failing is a stop too.
+- Do not open issues. Record `nit`s and **unrelated** findings as deferred; they are shown at the hand-over.
+
+In both modes, record everything — findings, fixes, issues opened or deferred, dismissals with reasons — under the plan's **Review** section. If `docs/reviews/<plan-basename>.md` exists, delete it. Commit: `docs: #<n> review findings`.
 
 ### 6. Hand over for manual review
 
-If `dev_environment` is set:
+If `manual_review: true` and `dev_environment` is set:
 
 1. Run it so services reflect the reviewed branch (rebuild, not just restart).
 2. Confirm they are up (a health check, a curl, a log line — whatever the project offers).
 3. Give the user the manual-test steps from the plan's **Testing** section and `manual_test_url`.
 
-If it is not set, give the manual-test steps anyway and say the environment is theirs to bring up.
+If `manual_review` is false, do **not** start `dev_environment`: give the manual-test steps and say no environment was started. If `dev_environment` is unset, give the steps and say the environment is theirs to bring up. If it is set and `manual_review` is true but it fails to start or is unhealthy, report that, still give the manual-test steps, and let the user decide; do not hide it.
+
+In automated mode this is where the user returns, so the hand-over message is the full report: what changed (by plan step), findings fixed (with commits), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), test results, and the environment or manual-test steps above.
 
 Then **wait**. Do not proceed to filing until the user says the manual review is done.
 

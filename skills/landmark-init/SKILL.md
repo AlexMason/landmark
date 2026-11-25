@@ -15,7 +15,7 @@ If any step cannot be completed as written, stop, say exactly what is missing, a
 
 ### 1. Check tools
 
-- `git --version` must succeed and report 2.5 or newer (Landmark implements in Git worktrees). If not: **stop**. Git with worktree support is required; there is no alternative.
+- `git --version` must succeed and report 2.5 or newer (the recommended workspace is a Git worktree). If not: **stop**. Tell the user that older Git cannot create worktrees and offer the documented alternatives: upgrade Git, or continue and use `workspace: in-place` (work in the main checkout) for every unit of work.
 - `gh` is tested in step 3, once the remote is known.
 
 ### 2. Ensure a repository

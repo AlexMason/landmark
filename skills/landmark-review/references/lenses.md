@@ -1,6 +1,6 @@
 # Review lens prompts
 
-Each reviewer receives **only** the prompt for its lens plus the four inputs. It has not seen the implementation conversation and must not be given it. Fill in the `{placeholders}` before dispatching.
+Each reviewer receives **only** the prompt for its lens plus the four inputs (plan, branch, base, diff range). It has not seen the implementation conversation and must not be given it. Fill in the `{placeholders}` before dispatching.
 
 Common preamble, prepended to every lens:
 
@@ -14,8 +14,8 @@ reading the code or running commands; mark anything you could not verify as
 Inputs:
 - Plan: {plan_path}  (read it first; it states what the diff is supposed to do)
 - Branch: {branch}
-- Base: {base_branch}
-- Diff: `git diff {base_branch}...{branch}`
+- Base: {base}
+- Diff: `git diff {diff_range}`
 
 Output format — a list of findings, each with:
 - severity: blocker | major | minor | nit
