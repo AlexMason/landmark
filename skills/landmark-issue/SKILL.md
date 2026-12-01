@@ -1,6 +1,6 @@
 ---
 name: landmark-issue
-description: Capture a unit of work as an issue — current state and desired state only, no design. Creates a GitHub issue when the repo's Landmark settings say issue_tracker is github, otherwise appends to docs/ISSUES.md. Use when the user describes a bug, feature, or task that is not yet tracked, or says "create an issue", "track this", "log this".
+description: Capture a unit of work as an issue — current state and desired state only, no design. Creates a GitHub issue when the repo's Landmark settings say issue_tracker is github, otherwise appends to docs/ISSUES.md. Use when the user describes a bug, feature, or task that is not yet tracked, asks for a change that has no issue, or says "create an issue", "track this", "log this".
 ---
 
 # landmark-issue
@@ -19,6 +19,8 @@ If any step cannot be completed as written, stop, say what is missing, and offer
 ## Steps
 
 ### 1. Gather the fields
+
+A change request with no matching issue starts here directly. Do not stop to name this phase and offer it; the user asking for the change is the request to start. (If the user explicitly told you to commit the change directly, outside the process, that is the quick lane in the `## Landmark process` section of `AGENTS.md`, not this skill.)
 
 From what the user has said, draft:
 

@@ -7,9 +7,7 @@ status: draft
 created: <YYYY-MM-DD>
 mode: <interactive | automated>
 manual_review: <true | false>
-workspace: ""                 # worktree | in-place | existing-branch — set at implementation start (plan approval in automated mode)
-work_branch: ""               # only with existing-branch: the branch committed to directly
-base: ""                      # only with existing-branch: that branch's tip when the work started
+workspace: ""                 # worktree | in-place — set at implementation start (plan approval in automated mode)
 pr: ""
 ---
 

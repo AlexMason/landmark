@@ -1,6 +1,6 @@
 ---
 name: landmark-implement
-description: Execute an approved Landmark plan step by step in a workspace the user chooses (a dedicated Git worktree, in place on the feature branch, or directly on an existing branch such as dev) — one commit per step, plan checkboxes ticked as you go, deviations agreed before proceeding. Use when the user says "implement", "build it", "start the plan", or a plan has status approved or implementing.
+description: Execute an approved Landmark plan step by step in a workspace the user chooses (a dedicated Git worktree, or in place on the feature branch) — one commit per step, plan checkboxes ticked as you go, deviations agreed before proceeding. Use when the user says "implement", "build it", "start the plan", or a plan has status approved or implementing.
 ---
 
 # landmark-implement
@@ -19,16 +19,15 @@ Work the plan. Do not redesign it.
    - `workspace` is empty → **ask** the user, with one question:
      - **worktree** (recommended): a dedicated Git worktree on `<branch>`; the main checkout stays on `<integration_branch>`. Needs Git 2.5+; a fresh worktree has only tracked files, so untracked dependencies and `.env` may need provisioning.
      - **in-place**: `<branch>` in the main checkout. Nothing to create and untracked files are already there, but the main checkout stays off `<integration_branch>` until the work is merged.
-     - **existing-branch**: commit directly to a branch that already exists, with no feature branch worked on and no PR: `<integration_branch>` (suggest this), `<default_branch>`, or another the user names. Tell the user the trade-offs: no PR review, and each step lands on the branch as it is committed. If it is `<default_branch>` and differs from `<integration_branch>`, it also skips the integration → production gate: require the user to confirm by naming the branch, and ask again if they do not.
 
-     Keep the answer until you are in the workspace, then set `workspace:` (and `work_branch:`) in the plan there, so the edit never dirties the main checkout before a worktree exists. For `worktree` and `in-place` it is committed in step 1; for `existing-branch` it is committed by the start procedure below. In automated mode the plan phase already asked, so this branch applies only to plans that predate it.
+     Keep the answer until you are in the workspace, then set `workspace:` in the plan there, so the edit never dirties the main checkout before a worktree exists; it is committed in step 1. In automated mode the plan phase already asked, so this branch applies only to plans that predate it.
+   - Any value other than `worktree` or `in-place` → **stop**: say the value is not a Landmark workspace and ask the user to pick one of the two; record the answer as above.
    - `workspace: worktree`:
      - `git worktree list --porcelain` already lists `<branch>` → use that worktree.
      - Otherwise: if `<branch>` does not exist locally, `git fetch` and try again; if still missing, **stop**. If the main checkout (first entry of `git worktree list`) has `<branch>` checked out, **stop** and ask when it has uncommitted changes; otherwise `git checkout <integration_branch>` there, because a branch can be checked out in only one place. Then `git worktree add <path> <branch>`.
-     - If `git worktree` is unavailable (Git older than 2.5), **stop**; the documented alternatives are `in-place` and `existing-branch`, which the user must choose.
+     - If `git worktree` is unavailable (Git older than 2.5), **stop**; the documented alternative is `in-place`, which the user must choose.
    - `workspace: in-place`: the workspace is the main checkout. If `git worktree list --porcelain` shows `<branch>` checked out in a linked worktree, **stop** and ask: the plan says in-place but a worktree exists. If the main checkout is not on `<branch>`: **stop** and ask when it has uncommitted changes; if `<branch>` does not exist locally, `git fetch` and try again, and if still missing **stop**; otherwise `git checkout <branch>`.
-   - `workspace: existing-branch`: the workspace is the main checkout, on `work_branch`. Run the start procedure: (1) **stop** and ask if the main checkout has uncommitted changes; (2) **stop** if `work_branch` is checked out in a linked worktree; (3) if `work_branch` does not exist locally, `git fetch` and try again, and if still missing **stop**; `git checkout <work_branch>`, then `git pull --ff-only` only if it has an upstream; (4) if `git cat-file -e <work_branch>:docs/plans/<plan file>` succeeds, the start procedure has already run: this is a resume, so skip (5) and (6) and read the plan from the copy now on `work_branch`; (5) `base` = `git rev-parse HEAD`; (6) bring the plan over from the feature branch: `git checkout <branch> -- docs/plans/<plan file>`; set `workspace`, `work_branch`, and `base` in that copy and commit `docs: plan for #<n> — <title>`. From here on the plan is the copy on `work_branch`; leave `<branch>` untouched.
-5. Do all remaining work in the workspace: run every command with it as the working directory (for `worktree`, never in the main checkout). If it has uncommitted changes, **stop** and ask. If tests or `dev_environment` fail in a fresh worktree because untracked files (dependencies, `.env`) are missing, **stop** and ask how to provision them; `in-place` and `existing-branch` avoid this.
+5. Do all remaining work in the workspace: run every command with it as the working directory (for `worktree`, never in the main checkout). If it has uncommitted changes, **stop** and ask. If tests or `dev_environment` fail in a fresh worktree because untracked files (dependencies, `.env`) are missing, **stop** and ask how to provision them; `in-place` avoids this.
 
 ## Rule
 
@@ -82,5 +81,5 @@ When every step is ticked:
 
 1. Run the full `test_command` (or the plan's stated check). If it fails, fix on the branch (commit as `fix: ... (#<n>)`) before proceeding.
 2. Set `status: implemented`. Commit: `docs: #<n> implemented`.
-3. Do **not** open a PR. Do **not** remove the worktree (if any); review and filing use the workspace. For `existing-branch`, the plan's feature branch is left as it is; filing offers to delete it.
+3. Do **not** open a PR. Do **not** remove the worktree (if any); review and filing use the workspace.
 4. **Interactive:** report the workspace (worktree path or "main checkout"), what changed (by step), test results, and manual-test steps; offer "Run `landmark-review`?". **Automated:** do not stop to report or offer; continue straight into `landmark-review` (invoke it if the harness lets skills call skills; otherwise **stop** and tell the user that running `landmark-review` is the one step left). The what-changed report is given at the review hand-over.

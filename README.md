@@ -67,9 +67,13 @@ State lives in the plan file's frontmatter, so any agent in any harness can pick
 
 ### Automated mode
 
-`/landmark-issue` asks two workflow questions: **interactive or automated**, and whether the agent should **bring up a dev server for manual review**. `/landmark-implement` asks where the work happens (or the plan phase does, in automated mode): a worktree, in place on the feature branch, or directly on an existing branch such as `dev`.
+`/landmark-issue` asks two workflow questions: **interactive or automated**, and whether the agent should **bring up a dev server for manual review**. `/landmark-implement` asks where the work happens (or the plan phase does, in automated mode): a dedicated worktree, or in place on the feature branch.
 
 In automated mode, approving the plan is the last routine decision you make. Implementation, the three-lens review, and the fixes for related findings run back to back with no prompts. You come back at the manual-review hand-over, with a report of what changed, what was fixed, and what was deferred, plus a running dev server if you asked for one. You still sign off the review and file the PR yourself, and any stop condition (a missing tool, a plan deviation, a failure the agent cannot fix) still stops the run and asks you. To keep the run unattended, the plan phase asks for the workspace and the review mode before you approve.
+
+### Quick lane
+
+When you explicitly tell the agent to commit a change straight to a branch ("commit it straight to main"), it does, without a confirmation question: it says what is skipped (issue, plan, review, PR), runs your tests, commits only that change with a `Landmark: quick lane (user override)` trailer, and pushes only if you asked. The agent never takes the quick lane on its own. Any other change request with no issue starts `/landmark-issue` immediately, with the issue drafted from what you said.
 
 The full specification is in [docs/process.md](docs/process.md).
 
@@ -78,8 +82,8 @@ The full specification is in [docs/process.md](docs/process.md).
 These are the non-negotiables the skills enforce:
 
 - **Everything is versioned.** `main` is production. `dev` is integration. Work happens on `feature/`, `fix/`, `chore/`, or `docs/` branches off `dev`. PRs target `dev`. `dev → main` is a human decision.
-- **Implementation happens in a workspace you choose.** `landmark-implement` asks whether to work on the feature branch in a dedicated Git worktree (recommended: `../<repo>.worktrees/<branch>`, reused by review and filing, so the main checkout stays on `dev`), on the feature branch in place in the main checkout, or directly on an existing branch (`dev`, `main`, or another), which means no PR and no PR review. Committing directly to `main` while it differs from `dev` needs you to confirm by branch name. The answer is recorded in the plan.
-- **Every unit of work has an issue.** GitHub Issues when there is a GitHub remote; `docs/ISSUES.md` otherwise. If a remote exists, all GitHub work goes through the `gh` CLI, and `landmark-init` tests `gh` access (install, auth, repository) up front and stops if it fails. Decided once at init.
+- **Implementation happens in a workspace you choose.** `landmark-implement` asks whether to work on the feature branch in a dedicated Git worktree (recommended: `../<repo>.worktrees/<branch>`, reused by review and filing, so the main checkout stays on `dev`) or in place in the main checkout. The answer is recorded in the plan.
+- **Every unit of work has an issue,** except a change you explicitly send through the quick lane. GitHub Issues when there is a GitHub remote; `docs/ISSUES.md` otherwise. If a remote exists, all GitHub work goes through the `gh` CLI, and `landmark-init` tests `gh` access (install, auth, repository) up front and stops if it fails. Decided once at init.
 - **Decisions are made in planning,** not discovered during implementation. If implementation reveals the plan is wrong, the plan is amended first.
 - **The agent stops when a tool is missing.** It names what is missing and the documented alternative. It does not improvise a workaround without explicit approval.
 - **State lives in the repository** (`docs/`), never in the harness.

@@ -12,7 +12,7 @@ Independent eyes on the diff before it leaves the branch. The reviewers must not
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`.
 2. Locate the plan (named by the user, or the single plan with `status: implemented` or `in-review`; ask if several; **stop** if none).
 3. Validate `status`: `implemented` → fresh review; `in-review` → read the plan's **Review** section, which records the mode chosen and how far it got, and resume there (if the section is empty, or holds only a `Mode:` line recorded at plan approval, start at step 2); anything else → **stop** and explain.
-4. Enter the workspace named by the plan's `workspace:` field. The *work branch* is the plan's `branch`, except for `existing-branch`, where it is `work_branch`. `worktree` → find the work branch's worktree with `git worktree list --porcelain`; if there is none, create it at `../<repo>.worktrees/<branch with / replaced by ->` with `git worktree add` (`<repo>` is the main checkout's directory name; if the main checkout has the branch checked out, **stop** and ask when it is dirty, otherwise `git checkout <integration_branch>` there first). `in-place` and `existing-branch` → the main checkout (first entry of `git worktree list`); if it is not on the work branch, **stop** and ask when it is dirty, otherwise `git checkout <work branch>`. `workspace` empty → **stop**: the plan was never implemented through `landmark-implement`; suggest it. Run every command from the workspace. If it has uncommitted changes, **stop** and ask the user to commit or stash.
+4. Enter the workspace named by the plan's `workspace:` field; the *work branch* is the plan's `branch`. `worktree` → find the work branch's worktree with `git worktree list --porcelain`; if there is none, create it at `../<repo>.worktrees/<branch with / replaced by ->` with `git worktree add` (`<repo>` is the main checkout's directory name; if the main checkout has the branch checked out, **stop** and ask when it is dirty, otherwise `git checkout <integration_branch>` there first). `in-place` → the main checkout (first entry of `git worktree list`); if it is not on the work branch, **stop** and ask when it is dirty, otherwise `git checkout <work branch>`. `workspace` empty → **stop**: the plan was never implemented through `landmark-implement`; suggest it. Any other value → **stop** and ask the user to pick `worktree` or `in-place`. Run every command from the workspace. If it has uncommitted changes, **stop** and ask the user to commit or stash.
 
 ## Rule
 
@@ -44,8 +44,8 @@ Read `references/lenses.md` in this skill's directory. For each lens (A, B, C), 
 
 - `{plan_path}` — the plan file
 - `{branch}` — the work branch
-- `{base}` — the plan's `base` commit for `existing-branch`; otherwise `integration_branch` from settings
-- `{diff_range}` — `<base>..<branch>` for `existing-branch`; otherwise `<integration_branch>...<branch>` (use `origin/<integration_branch>` when a remote exists)
+- `{base}` — `integration_branch` from settings
+- `{diff_range}` — `<integration_branch>...<branch>` (use `origin/<integration_branch>` when a remote exists)
 
 Give each reviewer **nothing else**: not the implementation conversation, not your own opinion of the code. Run the three in parallel where the harness allows.
 

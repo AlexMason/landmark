@@ -34,20 +34,21 @@ This repository follows the Landmark process (https://github.com/alexmason/landm
 
 | State                                    | Do this                                                     |
 | ---------------------------------------- | ----------------------------------------------------------- |
-| No issue for the request                 | `landmark-issue`                                            |
+| No issue for the request                 | `landmark-issue`: start it at once, drafting the issue from the request |
 | Issue, no plan                           | `landmark-plan`                                             |
 | Plan `draft`                             | Present it; the user approves in `landmark-plan`            |
 | Plan `approved` / `implementing`         | `landmark-implement`                                        |
 | Plan `implemented` / `in-review`         | `landmark-review`                                           |
 | Plan `reviewed`                          | `landmark-file`                                             |
-| Plan `filed`                             | Merge the PR if the user asks (none for `pr: direct`); then clean up |
+| Plan `filed`                             | Merge the PR if the user asks; then clean up                |
 
 Rules that hold in every harness:
 
-- **No code without an approved plan.** If the user asks for a change directly, name the phase that comes first and offer to start it; do not start coding. Never skip or reorder phases. A plan `status` that does not match the phase you are about to run is a stop-and-ask.
+- **No code without an approved plan.** If the user asks for a change that has no issue, start `landmark-issue` right away with the issue drafted from the request; do not stop to name the phase and offer it, and do not start coding. Never skip or reorder phases. A plan `status` that does not match the phase you are about to run is a stop-and-ask.
+- **Quick lane, on explicit instruction only.** When the user explicitly tells you to commit a change directly to a branch, outside the process ("commit it straight to main"), do it without a confirmation question: say in one sentence what is skipped (issue, plan, review, PR), run `test_command` (stop on failure), commit only that change with the body trailer `Landmark: quick lane (user override)`, and push only if the user asked. Never choose the quick lane yourself, and never carry one override over to later changes.
 - **Humans gate the transitions:** plan approval, review sign-off, and the integration → production merge. Never approve, sign off, or merge to production on the user's behalf.
-- **Modes.** Each plan records `mode: interactive | automated`, `manual_review: true | false`, and `workspace: worktree | in-place | existing-branch`. In automated mode, plan approval starts an unattended run of implement → review → fixes for related findings; the user is next involved at the manual-review hand-over or at a stop condition. Automated mode never approves, signs off, files, or merges, and every stop-and-ask below still applies. With `manual_review: false`, never start `dev_environment` for that work.
-- **Branches and workspaces.** By default work on a `<type>/<n>-<slug>` branch off the integration branch, PRs target the integration branch. The plan's `workspace` says where: `worktree` (recommended) is a dedicated worktree at `../<repo>.worktrees/<type>-<n>-<slug>` and the main checkout stays on the integration branch; `in-place` is the main checkout with the feature branch checked out; `existing-branch` commits directly to an existing branch named by `work_branch` (usually the integration branch), with no PR. Committing directly to the production branch when it differs from the integration branch needs the user's confirmation by branch name. Implement, review, and file in that workspace; `landmark-implement` asks when it is unset.
+- **Modes.** Each plan records `mode: interactive | automated`, `manual_review: true | false`, and `workspace: worktree | in-place`. In automated mode, plan approval starts an unattended run of implement → review → fixes for related findings; the user is next involved at the manual-review hand-over or at a stop condition. Automated mode never approves, signs off, files, or merges, and every stop-and-ask below still applies. With `manual_review: false`, never start `dev_environment` for that work.
+- **Branches and workspaces.** Work on a `<type>/<n>-<slug>` branch off the integration branch; PRs target the integration branch. The plan's `workspace` says where: `worktree` (recommended) is a dedicated worktree at `../<repo>.worktrees/<type>-<n>-<slug>` and the main checkout stays on the integration branch; `in-place` is the main checkout with the feature branch checked out. Implement, review, and file in that workspace; `landmark-implement` asks when it is unset.
 - **One commit per plan step**, subject `<type>: <summary> (#<n> step <i>/<total>)`, with the ticked plan checkbox in the same commit.
 - **The plan is the contract.** If it turns out to be wrong or incomplete, stop, propose an amendment, get agreement, update the plan, then continue.
 - **GitHub goes through `gh`** whenever the repo has a GitHub remote (issues, PRs, comments); never `curl`, raw API calls, or browser steps.
