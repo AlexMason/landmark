@@ -70,7 +70,7 @@ Merge the three result sets:
 
 **Automated (`mode: automated`).** Do not ask anything.
 
-- Fix every **related** finding except `nit`s, each as its own commit: `fix: <summary> (#<n> review)`. Re-run tests after the fixes. A fix that would need a plan amendment is a deviation: **stop** under the deviation rule in `landmark-implement`, and wait for the user. A fix whose tests keep failing is a stop too.
+- Fix every **related** finding except `nit`s, each as its own commit: `fix: <summary> (#<n> review)`. Re-run tests after the fixes. A fix that would need a plan amendment is a deviation. If it is *minor* — it changes no Decision, Goal or Non-goal, interface or data shape the Design describes, dependency, or step — record a dated entry under **Implementation notes** and continue; when in doubt it is not minor. Any other deviation is a **stop**: say what the fix would change in the plan, and wait for the user. A fix whose tests keep failing is a stop too.
 - Do not open issues. Record `nit`s and **unrelated** findings as deferred; they are shown at the hand-over.
 
 In both modes, record everything — findings, fixes, issues opened or deferred, dismissals with reasons — under the plan's **Review** section. If `docs/reviews/<plan-basename>.md` exists, delete it. Commit: `docs: #<n> review findings`.
@@ -95,7 +95,7 @@ If `dev_environment` is unset (a plan older than the setting), give the steps an
 
 **`none`:** do **not** start `dev_environment`: give the manual-test steps and say no environment was started.
 
-In automated mode this is where the user returns, so the hand-over message is the full report: what changed (by plan step), findings fixed (with commits), the update from `<integration_branch>` (with any conflict resolutions), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), test results, and the environment or manual-test steps above.
+In automated mode this is where the user returns, so the hand-over message is the full report: minor deviations from the plan first (from **Implementation notes**), then what changed (by plan step), findings fixed (with commits), the update from `<integration_branch>` (with any conflict resolutions), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), test results, and the environment or manual-test steps above.
 
 Then **wait**. Do not proceed to filing until the user says the manual review is done.
 

@@ -57,7 +57,7 @@ Empty when the plan is approved, or each item is explicitly marked *accepted*.
 
 ## Implementation notes
 
-Filled in during implementation. Deviations from the plan and why, each agreed with the user before proceeding.
+Filled in during implementation. Deviations from the plan and why: each agreed with the user before proceeding, or, in automated mode, a minor deviation (no Decision, scope, designed interface, dependency, or step changed) recorded here with its date and reported at the hand-over.
 
 ## Review
 

@@ -69,6 +69,8 @@ If, during a step, the plan turns out to be wrong or incomplete — a hook point
 
 Never silently diverge from the plan. The plan is what reviewers will check the diff against.
 
+**Minor deviations in automated mode.** In `mode: automated`, a deviation is *minor* when it changes none of these: a **Decision**, the Goal or a **Non-goal**, an interface or data shape the **Design** describes, the project's dependencies (nothing added, removed, or upgraded), and the **Steps** list (no step added, removed, merged, or split). Examples: a scratch tool swapped for another that is not committed to the project; the order of two calls inside a step; a detail the plan left open. A minor deviation does not stop the run: add a dated entry under **Implementation notes** (what differs from the plan, and why), commit it with the step, and continue. Every minor deviation is listed at the top of the hand-over report. When in doubt, it is not minor: stop as above. In `mode: interactive`, every deviation stops.
+
 ### 4. Keep the dev environment honest
 
 `manual_review` is `local`, `deployed`, or `none` (a plan written before these values says `true`, read as `local`, or `false`, read as `none`).
