@@ -12,7 +12,7 @@ installed, see https://github.com/alexmason/landmark.
 
 ```yaml
 landmark:
-  version: "0.1.0"
+  version: "0.2.0"
   branching: gitflow            # gitflow (main + dev) | trunk (main only)
   default_branch: main          # production branch
   integration_branch: dev       # under trunk: same value as default_branch

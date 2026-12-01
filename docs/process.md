@@ -78,7 +78,7 @@ All Landmark documents live under `docs/`. Nothing else goes in `docs/` on Landm
 
 ```yaml
 landmark:
-  version: "0.1.0"
+  version: "0.2.0"
   branching: gitflow            # gitflow | trunk
   default_branch: main          # production branch (whatever the repo actually uses)
   integration_branch: dev       # under trunk: same value as default_branch
