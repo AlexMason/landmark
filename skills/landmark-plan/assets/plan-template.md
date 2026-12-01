@@ -7,7 +7,7 @@ status: draft
 created: <YYYY-MM-DD>
 mode: <interactive | automated>
 manual_review: <true | false>
-workspace: ""                 # worktree | in-place — set at implementation start (plan approval in automated mode)
+workspace: <worktree | in-place>   # chosen when landmark-plan creates the branch
 pr: ""
 ---
 

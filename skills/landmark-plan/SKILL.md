@@ -1,6 +1,6 @@
 ---
 name: landmark-plan
-description: Turn an issue into an approved implementation plan — research the codebase, interview the user Socratically, decide everything significant, and write docs/plans/YYYYMMDD-<issue>-<slug>.md. Creates the feature branch. Use when the user says "plan this", "plan issue #N", or wants to start work on something that has an issue but no plan.
+description: Turn an issue into an approved implementation plan — research the codebase, interview the user Socratically, decide everything significant, and write docs/plans/YYYYMMDD-<issue>-<slug>.md. Creates the feature branch in the workspace the user chooses (a dedicated Git worktree, or in place in the main checkout). Use when the user says "plan this", "plan issue #N", or wants to start work on something that has an issue but no plan.
 ---
 
 # landmark-plan
@@ -20,17 +20,34 @@ If any step cannot be completed as written, stop, say what is missing, and offer
 
 ## Steps
 
-### 1. Branch
+### 1. Branch and workspace
 
-Run this step in the main checkout (first entry of `git worktree list`); if the current directory is a linked worktree, switch to the main checkout. If there are uncommitted changes on its current branch, **stop** and ask the user to commit or stash them. Then:
+Start in the main checkout (first entry of `git worktree list`); if the current directory is a linked worktree, switch to the main checkout. If there are uncommitted changes on its current branch, **stop** and ask the user to commit or stash them. Then sync the integration branch:
 
 ```
 git checkout <integration_branch>
 git pull --ff-only          # only if the branch has an upstream; no-remote repos skip this
-git checkout -b <type>/<n>-<slug>
 ```
 
-`<type>` from the issue; `<slug>` is a short kebab-case title. If the branch already exists: when it has a worktree (`git worktree list --porcelain`), do the rest of this phase in that worktree; otherwise check it out (and pull if it has an upstream). Implementation later enters the workspace (worktree or in-place) the user chooses; do not create a worktree here.
+`<branch>` is `<type>/<n>-<slug>`: `<type>` from the issue, `<slug>` a short kebab-case title. `<path>` is `../<repo>.worktrees/<branch with / replaced by ->`, a sibling of the main checkout (`<repo>` is its directory name).
+
+Ask where the work happens, with one question:
+
+- **worktree** (recommended): a dedicated Git worktree on `<branch>`; the main checkout stays on `<integration_branch>`, so other work can go on there. A fresh worktree has only tracked files, so untracked dependencies and `.env` may need provisioning.
+- **in-place**: `<branch>` checked out in the main checkout. Nothing to create, but the main checkout stays off `<integration_branch>` until the work is merged.
+
+Then create the branch in that workspace:
+
+```
+git branch <branch> <integration_branch> && git worktree add <path> <branch>   # worktree
+git checkout -b <branch>                                                       # in-place
+```
+
+If `git worktree` is unavailable (Git older than 2.5), **stop**; the documented alternative is `in-place`, which the user must choose.
+
+If `<branch>` already exists: when it has a worktree (`git worktree list --porcelain`), that worktree is the workspace; otherwise create a worktree for it (`worktree`) or check it out (`in-place`), and pull if it has an upstream.
+
+Do the rest of this phase in the workspace: read, write, and commit there. Record the answer as `workspace:` when the plan is written (step 5).
 
 ### 2. Research pass 1 — the codebase as it is
 
@@ -77,7 +94,7 @@ Fill every section. Standards:
 - **Steps** are the contract with `landmark-implement`. Each is one committable unit that leaves the branch working. Tests come before or alongside the code they cover. Typical range is 3–12 steps; more than that suggests the issue should be split.
 - **Testing** is not optional. If there is no `test_command`, the plan must say how correctness will be checked anyway (and the first step may be to add a test runner).
 - **Risks & open questions** must be empty or each item marked *accepted*.
-- Frontmatter: `issue`, `title`, `type`, `branch`, `status: draft`, `created`, `mode`, `manual_review` (from the issue; `true` | `false`), `workspace: ""` (set by `landmark-implement`, or at the gate below in automated mode), `pr: ""`.
+- Frontmatter: `issue`, `title`, `type`, `branch`, `status: draft`, `created`, `mode`, `manual_review` (from the issue; `true` | `false`), `workspace` (from step 1: `worktree` | `in-place`), `pr: ""`.
 
 Commit on the feature branch:
 
@@ -94,10 +111,7 @@ Record the plan path on the issue:
 
 Show the user the plan (the whole file, or a tight summary with the Decisions table and Steps list in full), stating its `mode` and `manual_review`. The user may change either here; update the frontmatter if so.
 
-If `mode: automated`, settle two more things **before** offering approval, because the user must not be pulled back in once the run starts:
-
-1. **Workspace.** Ask where the work happens: a dedicated Git worktree on this feature branch (recommended; the main checkout stays on `<integration_branch>`), or in-place on this feature branch (the main checkout). Record `workspace:` (`worktree` | `in-place`) in the plan. Do not create the worktree here; `landmark-implement` does.
-2. **Review mode.** Determine honestly whether the harness can spawn fresh-context sub-agents. Yes → record `Mode: sub-agents` under the plan's **Review** section. No → offer, and let the user choose: (a) shell-driven review through the harness's non-interactive mode, if it has one; (c) same-context self-review, labeled lower-confidence, only on the user's explicit acceptance; or switch the plan to `mode: interactive`. The user-driven alternative (b) needs the human mid-run and is not offered. Record the choice as `Mode: <a|c>` under **Review**.
+If `mode: automated`, settle the review mode **before** offering approval, because the user must not be pulled back in once the run starts. Determine honestly whether the harness can spawn fresh-context sub-agents. Yes → record `Mode: sub-agents` under the plan's **Review** section. No → offer, and let the user choose: (a) shell-driven review through the harness's non-interactive mode, if it has one; (c) same-context self-review, labeled lower-confidence, only on the user's explicit acceptance; or switch the plan to `mode: interactive`. The user-driven alternative (b) needs the human mid-run and is not offered. Record the choice as `Mode: <a|c>` under **Review**.
 
 Commit any of these changes with the plan: `docs: plan for #<n> — workflow settings`. Then say what approval starts: an unattended run of implement → review → fixes, with the next contact at the manual-review hand-over or at a stop condition.
 
@@ -105,6 +119,6 @@ Offer exactly three options:
 
 - **Approve** → set `status: approved`, commit `docs: approve plan for #<n>`. Interactive: offer `landmark-implement`. Automated: continue straight into `landmark-implement` (invoke it if the harness lets skills call skills; otherwise **stop** and tell the user that running `landmark-implement` is the one step left).
 - **Revise** → take the changes, update the plan, re-present.
-- **Abandon** → set `status: abandoned`, commit, offer to delete the branch.
+- **Abandon** → set `status: abandoned`, commit, offer to delete the branch (for `worktree`, remove the worktree first: `git worktree remove <path>`, **stop** and ask if it has uncommitted changes).
 
 Do not begin implementing inside this skill, even if the user is enthusiastic; implementation is `landmark-implement`'s job, either offered (interactive) or chained to (automated).

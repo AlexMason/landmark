@@ -20,7 +20,7 @@ Work the plan. Do not redesign it.
      - **worktree** (recommended): a dedicated Git worktree on `<branch>`; the main checkout stays on `<integration_branch>`. Needs Git 2.5+; a fresh worktree has only tracked files, so untracked dependencies and `.env` may need provisioning.
      - **in-place**: `<branch>` in the main checkout. Nothing to create and untracked files are already there, but the main checkout stays off `<integration_branch>` until the work is merged.
 
-     Keep the answer until you are in the workspace, then set `workspace:` in the plan there, so the edit never dirties the main checkout before a worktree exists; it is committed in step 1. In automated mode the plan phase already asked, so this branch applies only to plans that predate it.
+     Keep the answer until you are in the workspace, then set `workspace:` in the plan there, so the edit never dirties the main checkout before a worktree exists; it is committed in step 1. `landmark-plan` records the workspace when it creates the branch, so this branch applies only to plans that predate it.
    - Any value other than `worktree` or `in-place` → **stop**: say the value is not a Landmark workspace and ask the user to pick one of the two; record the answer as above.
    - `workspace: worktree`:
      - `git worktree list --porcelain` already lists `<branch>` → use that worktree.
