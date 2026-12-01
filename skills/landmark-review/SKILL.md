@@ -81,17 +81,21 @@ In both modes, record everything — findings, fixes, issues opened or deferred,
 
 **`deployed`:** there is no hand-over here; the user gave the sign-off and merge approval when they approved the plan. Do not start `dev_environment`. Add `Sign-off: given at plan approval (manual_review: deployed)` under the plan's **Review** section, set `status: reviewed`, commit `docs: #<n> reviewed`, and continue straight into `landmark-file`, which ships (invoke it if the harness lets skills call skills; otherwise **stop** and tell the user that running `landmark-file` is the one step left). The full report below is given by `landmark-file` after the merge. Skip step 7.
 
+**`local` and `none`: bring the branch up to date first**, so the user tests what will be merged. `git fetch` if a remote exists; if `<integration_branch>` (`origin/<integration_branch>` with a remote) is not an ancestor of the work branch, `git rebase` onto it (`merge_strategy: squash | rebase`) or `git merge` it (`merge`). Conflicts are a **stop**, in automated mode too: show them, propose resolutions, get agreement, resolve. After any change, re-run `test_command` (or the plan's stated check); a failure is a related finding. Record the update (incoming commits, conflict resolutions) under the plan's **Review** section and commit.
+
 **`local`:**
 
-1. Run `dev_environment` so services reflect the reviewed branch (rebuild, not just restart).
-2. Confirm they are up (a health check, a curl, a log line — whatever the project offers).
-3. Give the user the manual-test steps from the plan's **Testing** section and `manual_test_url`.
+1. Start `dev_environment` from the workspace as a full restart: stop any server already running for this workspace, then start it again, rebuilding. Never rely on hot reload after the branch has changed.
+2. Set `PORT` (and `HOST`) in its environment. If the usual port is taken (another unit's server, anything else), pick a free one. A command that ignores `PORT` while its port is taken is a **stop**: say so and ask. When the user wants to test from another device, use `HOST=0.0.0.0` and give the machine's LAN address; say that features needing HTTPS (installing a PWA, some device APIs) will not work over it.
+3. Confirm the services are up (a health check, a curl, a log line — whatever the project offers).
+4. If the settings block sets `dev_seed`, run it from the workspace. If the plan's **Testing** section calls for scenario data, load it; a script you write for that lives in the workspace (committed only if the plan includes it) or in a temporary directory outside the repository, never in `../<repo>.worktrees/` or the main checkout.
+5. Give the user the manual-test steps from the plan's **Testing** section, the URL actually used (`manual_test_url` with `{port}` and `{host}` filled in, or `http://localhost:<port>`), and which data the server uses (fresh, a copy, or the user's own).
 
 If `dev_environment` is unset (a plan older than the setting), give the steps and say the environment is theirs to bring up. If it fails to start or is unhealthy, report that, still give the manual-test steps, and let the user decide; do not hide it.
 
 **`none`:** do **not** start `dev_environment`: give the manual-test steps and say no environment was started.
 
-In automated mode this is where the user returns, so the hand-over message is the full report: what changed (by plan step), findings fixed (with commits), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), test results, and the environment or manual-test steps above.
+In automated mode this is where the user returns, so the hand-over message is the full report: what changed (by plan step), findings fixed (with commits), the update from `<integration_branch>` (with any conflict resolutions), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), test results, and the environment or manual-test steps above.
 
 Then **wait**. Do not proceed to filing until the user says the manual review is done.
 

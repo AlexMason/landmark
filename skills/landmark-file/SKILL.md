@@ -39,6 +39,8 @@ git merge  <integration_branch>            # merge_strategy: merge
 
 Use `origin/<integration_branch>` when a remote exists.
 
+`landmark-review` already brought the branch up to date before the manual-review hand-over, so this is usually a no-op. If it does change the branch, re-run `test_command` (or the plan's stated check), and in the report list the incoming commits the user's manual review did not cover.
+
 Conflicts are a **stop**: show them, propose resolutions, get agreement, resolve, re-run `test_command`.
 
 ### 3. Mark filed, then file
@@ -84,7 +86,7 @@ If `gh` fails (missing, unauthenticated, no permission), **stop** and offer: fix
 
 This invocation **ships** when the user asked for the merge ("file and merge", "ship it"), when the settings block sets `ship: merge` and the user signed off the review (a missing key counts as empty, which means `pr`), or when the plan has `manual_review: deployed` (its Review section records that the sign-off and merge approval were given at plan approval). Otherwise skip to step 5; the PR waits for the user, and asking later to merge it runs this step. An accepted local "PR" (`file` tracker) has already merged in step 3 and continues at 4.4.
 
-1. Leave the branch's workspace: `worktree` → `git worktree remove <path>` (**stop** and ask if it has uncommitted changes; the branch is already pushed or merged locally); `in-place` → `git checkout <integration_branch>` in the main checkout. Work from the main checkout from here on.
+1. Stop the dev environment if one is running for this unit, and anything else started only for it (a throwaway database container). Leave the branch's workspace: `worktree` → `git worktree remove <path>` (**stop** and ask if it has uncommitted changes; the branch is already pushed or merged locally); `in-place` → `git checkout <integration_branch>` in the main checkout. Work from the main checkout from here on.
 2. `github`: wait for the PR's checks: `gh pr checks <pr> --watch`. No checks configured → continue. A failing check is a **stop**: show it; the fix goes on the branch (re-create the worktree), and shipping resumes from here.
 3. `github`: `gh pr merge <pr> --<merge_strategy> --delete-branch`. If GitHub refuses because mergeability is still being computed, wait briefly and retry once. Any other refusal (branch protection, a required review) is a **stop**: show the error. Never bypass protection (`--admin`).
 4. Clean up, without asking; the merge has landed, so nothing is lost: delete the local branch if it still exists (`git branch -D <branch>`, which a squash merge requires), delete the remote branch if it still exists (`git push origin --delete <branch>`), `git fetch --prune` if a remote exists, and sync the main checkout's `<integration_branch>` (`git pull --ff-only` only if it has an upstream).

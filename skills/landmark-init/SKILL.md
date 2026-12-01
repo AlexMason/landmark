@@ -44,8 +44,8 @@ If `AGENTS.md` already has a `## Landmark settings` block, read it; those values
 1. **Branching** — `gitflow` (`main` + `dev`, the default) or `trunk` (one branch)?
 2. **`test_command`** — how to run the test suite (empty if none yet).
 3. **`coverage_command`** — optional.
-4. **`dev_environment`** — the command that rebuilds and starts local services, if any.
-5. **`manual_test_url`** — optional.
+4. **`dev_environment`** — the command that rebuilds and starts local services, if any. It should honor `PORT` (and `HOST`) from its environment, because Landmark runs one per worktree and picks a free port; say so if the command the user gives does not. And **`dev_seed`** — optional command that loads test data into the running environment.
+5. **`manual_test_url`** — optional; may contain `{port}` and `{host}`, filled in with what was actually used (e.g. `http://localhost:{port}`).
 6. **Repo defaults** — optional; each empty value means the question is asked per unit of work. `default_mode` (`interactive` | `automated`), `default_workspace` (`worktree` | `in-place`), and `default_manual_review` (`local` when `dev_environment` is set; `deployed`, meaning the user tests after the merge and plan approval also approves the merge, for automated mode; or `none`).
 7. **`worktree_setup`** — optional command run in every new worktree to provision untracked files (dependencies, `.env`). Suggest one from the lockfile you see (`npm ci`, `pnpm install --frozen-lockfile`, `bun install --frozen-lockfile`, …); never invent one without a lockfile or manifest to base it on.
 8. **`ship`** — `pr` (default: filing opens the PR and it waits for the user) or `merge` (the user's review sign-off also merges the PR and cleans up the worktree and branches). And **`post_merge`** — optional command run after Landmark merges into the integration branch, e.g. one that waits for the deploy pipeline and prints the published artifact.
