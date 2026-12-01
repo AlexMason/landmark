@@ -82,7 +82,7 @@ If `gh` fails (missing, unauthenticated, no permission), **stop** and offer: fix
 
 ### 4. Ship: merge and clean up
 
-This invocation **ships** when the user asked for the merge ("file and merge", "ship it"), or when the settings block sets `ship: merge` and the user signed off the review (a missing key counts as empty, which means `pr`). Otherwise skip to step 5; the PR waits for the user, and asking later to merge it runs this step. An accepted local "PR" (`file` tracker) has already merged in step 3 and continues at 4.4.
+This invocation **ships** when the user asked for the merge ("file and merge", "ship it"), when the settings block sets `ship: merge` and the user signed off the review (a missing key counts as empty, which means `pr`), or when the plan has `manual_review: deployed` (its Review section records that the sign-off and merge approval were given at plan approval). Otherwise skip to step 5; the PR waits for the user, and asking later to merge it runs this step. An accepted local "PR" (`file` tracker) has already merged in step 3 and continues at 4.4.
 
 1. Leave the branch's workspace: `worktree` → `git worktree remove <path>` (**stop** and ask if it has uncommitted changes; the branch is already pushed or merged locally); `in-place` → `git checkout <integration_branch>` in the main checkout. Work from the main checkout from here on.
 2. `github`: wait for the PR's checks: `gh pr checks <pr> --watch`. No checks configured → continue. A failing check is a **stop**: show it; the fix goes on the branch (re-create the worktree), and shipping resumes from here.
@@ -93,6 +93,8 @@ This invocation **ships** when the user asked for the merge ("file and merge", "
 ### 5. Report
 
 Tell the user: PR link (or merge result), the merge commit when shipped, test and coverage results, check results, `post_merge` output, what was cleaned up, and anything skipped and why.
+
+With `manual_review: deployed`, this is the run's hand-over, so it is the full report as well: what changed (by plan step), review findings fixed (with commits), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), and the manual-test steps from the plan's **Testing** section, written for the deployed environment. Problems the user then finds are new work: `landmark-issue`, or the quick lane if they say so.
 
 Help create the `<integration_branch>` → `<default_branch>` PR **only if the user asks**. Never open it on your own initiative; that merge is a human decision.
 

@@ -16,7 +16,7 @@ Next ID: 1
 - **Current state:** What happens today, concretely.
 - **Desired state:** What should happen instead, concretely.
 - **Mode:** interactive        # interactive | automated
-- **Manual review:** no        # yes | no — bring up a dev server for manual review
+- **Manual review:** none      # local | deployed | none — when the user tests by hand
 - **Plan:** docs/plans/YYYYMMDD-1-short-title.md
 -->
 

@@ -47,6 +47,6 @@ A short table, one row per plan, then the git facts, then unplanned issues. High
 | `filed`        | Merge the PR (`landmark-file` ships it: checks, merge, cleanup), or wait. |
 | `abandoned`    | Nothing. Delete the feature branch if it still exists.       |
 
-For a plan with `mode: automated`, the next action runs unattended: `approved`, `implementing`, `implemented`, and `in-review` continue through implement → review → fixes without prompting, and the next human step is the manual-review hand-over (or a stop condition the run reported). Say so.
+For a plan with `mode: automated`, the next action runs unattended: `approved`, `implementing`, `implemented`, and `in-review` continue through implement → review → fixes without prompting, and the next human step is the manual-review hand-over (or a stop condition the run reported). With `manual_review: deployed`, the run also continues through `reviewed` and filing to the merge, and the next human step is testing the deployed change. Say so.
 
 End with one sentence: the single most likely next step for the user, given the current branch.

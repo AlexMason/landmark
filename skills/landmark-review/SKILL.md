@@ -77,13 +77,19 @@ In both modes, record everything — findings, fixes, issues opened or deferred,
 
 ### 6. Hand over for manual review
 
-If `manual_review: true` and `dev_environment` is set:
+`manual_review` is `local`, `deployed`, or `none` (a plan written before these values says `true`, read as `local`, or `false`, read as `none`).
 
-1. Run it so services reflect the reviewed branch (rebuild, not just restart).
+**`deployed`:** there is no hand-over here; the user gave the sign-off and merge approval when they approved the plan. Do not start `dev_environment`. Add `Sign-off: given at plan approval (manual_review: deployed)` under the plan's **Review** section, set `status: reviewed`, commit `docs: #<n> reviewed`, and continue straight into `landmark-file`, which ships (invoke it if the harness lets skills call skills; otherwise **stop** and tell the user that running `landmark-file` is the one step left). The full report below is given by `landmark-file` after the merge. Skip step 7.
+
+**`local`:**
+
+1. Run `dev_environment` so services reflect the reviewed branch (rebuild, not just restart).
 2. Confirm they are up (a health check, a curl, a log line — whatever the project offers).
 3. Give the user the manual-test steps from the plan's **Testing** section and `manual_test_url`.
 
-If `manual_review` is false, do **not** start `dev_environment`: give the manual-test steps and say no environment was started. If `dev_environment` is unset, give the steps and say the environment is theirs to bring up. If it is set and `manual_review` is true but it fails to start or is unhealthy, report that, still give the manual-test steps, and let the user decide; do not hide it.
+If `dev_environment` is unset (a plan older than the setting), give the steps and say the environment is theirs to bring up. If it fails to start or is unhealthy, report that, still give the manual-test steps, and let the user decide; do not hide it.
+
+**`none`:** do **not** start `dev_environment`: give the manual-test steps and say no environment was started.
 
 In automated mode this is where the user returns, so the hand-over message is the full report: what changed (by plan step), findings fixed (with commits), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), test results, and the environment or manual-test steps above.
 

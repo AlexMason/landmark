@@ -9,7 +9,7 @@ This is the canonical specification. The skills under `skills/` are its executab
 3. **Decide in planning.** Big decisions are not left to be discovered during implementation. When implementation reveals the plan is wrong, the plan is amended before the code continues.
 4. **Stop, don't improvise.** When a required tool is missing, or a step cannot be done as written, the agent stops, says exactly what is missing, and offers the documented alternative if one exists. The agent does not find its own workaround without the user's explicit approval.
 5. **State lives in the repo.** Pipeline state is in `docs/plans/*.md` frontmatter and in Git, never in a harness's memory. Any agent in any harness can resume.
-6. **Humans gate the transitions.** Plan approval, review sign-off, and the integration → production merge are human decisions. A PR is merged into the integration branch only when the user asks, or on their review sign-off when they have set `ship: merge` (section 1); under trunk branching, where the two branches are one, that is also the production merge and follows the same rule. Automated mode (section 2) removes the routine hand-offs between those gates, not the gates: plan approval starts it, review sign-off ends it, and every stop condition still stops it.
+6. **Humans gate the transitions.** Plan approval, review sign-off, and the integration → production merge are human decisions. A PR is merged into the integration branch only when the user asks, or on their review sign-off when they have set `ship: merge` (section 1); under trunk branching, where the two branches are one, that is also the production merge and follows the same rule. Automated mode (section 2) removes the routine hand-offs between those gates, not the gates: plan approval starts it, review sign-off ends it, and every stop condition still stops it. The one way to give a gate in advance is `manual_review: deployed` (section 2): approving such a plan also gives the review sign-off and the merge approval, because the user has chosen to test after deployment instead of before the merge.
 
 Shell commands in this document and in the skills are illustrative POSIX. Where the harness or OS differs, use the equivalent file and Git tools; the *effect* is the specification, not the command text.
 
@@ -89,7 +89,7 @@ landmark:
   dev_environment: ""           # (re)build + start local services, e.g. "docker compose up -d --build"
   manual_test_url: ""           # optional, e.g. http://localhost:3000
   default_mode: ""              # interactive | automated; empty = ask per unit of work
-  default_manual_review: ""     # true | false; empty = ask per unit of work
+  default_manual_review: ""     # local | deployed | none; empty = ask per unit of work
   default_workspace: ""         # worktree | in-place; empty = ask per unit of work
   worktree_setup: ""            # run in every new worktree, e.g. "npm ci"; empty = none
   ship: ""                      # pr | merge; empty = pr: merge only when asked. merge: sign-off ships (3.5.5)
@@ -98,7 +98,7 @@ landmark:
 
 **Missing keys.** A key absent from the block (a block written by an older version) reads as empty. Skills never stop because an optional key is absent.
 
-**Repo defaults.** `default_mode`, `default_manual_review`, and `default_workspace` answer the matching per-unit question without asking it. The agent states the value it applied and that it came from the repo default ("Mode: automated (repo default)"), and the user can still change it for one unit of work at the plan approval gate. `default_manual_review` applies only when `dev_environment` is set; otherwise `manual_review` is `false` as before. Empty means the question is asked, as before.
+**Repo defaults.** `default_mode`, `default_manual_review`, and `default_workspace` answer the matching per-unit question without asking it. The agent states the value it applied and that it came from the repo default ("Mode: automated (repo default)"), and the user can still change it for one unit of work at the plan approval gate. A default that is not available for the unit of work (`local` without `dev_environment`, `deployed` without `mode: automated`) is not applied; the question is asked. Empty means the question is asked, as before.
 
 **Worktree setup.** Whenever a phase creates a worktree, it runs `worktree_setup` in it (when set) before anything else; a failure is a stop. When it is empty and a check or `dev_environment` fails in a fresh worktree for missing untracked files, the stop-and-ask in Workspace applies, and the agent offers to record the user's answer as `worktree_setup`.
 
@@ -152,7 +152,12 @@ Every skill validates the incoming status before acting. A mismatch is a stop-an
 These plan frontmatter keys record how a unit of work runs. The issue phase asks for `mode` and `manual_review`; the plan phase asks for `workspace` when it creates the branch (see Workspace in section 1). A repo default (section 1, Settings block) answers any of the three without asking. The plan phase copies the issue's answers into the plan and confirms them at the approval gate.
 
 - `mode: interactive | automated` (default `interactive`).
-- `manual_review: true | false` — whether the agent brings up a dev server (`dev_environment`) for this unit of work. It is only asked when `dev_environment` is set; otherwise it is `false`. When `false`, the agent never starts `dev_environment` for this unit; it still gives manual-test steps.
+- `manual_review: local | deployed | none` — when and where the user tests by hand.
+  - `local`: at the review hand-over, the agent brings up `dev_environment` on the reviewed branch and waits for the user's sign-off. Needs `dev_environment`.
+  - `none`: no dev server is started; the hand-over gives manual-test steps and waits for the sign-off.
+  - `deployed`: the user tests after the change is merged and deployed, in their own environment. Needs `mode: automated`. There is no hand-over before the merge: approving the plan gives the review sign-off and the merge approval in advance (principle 6), so the run continues through filing and shipping (3.5.5), still stopping at every stop condition, and hands over after the merge with the manual-test steps for the deployed environment. Problems found there are new work: an issue, or the quick lane if the user says so.
+
+  The agent never starts `dev_environment` unless the value is `local`. Plans written before these values existed say `true` (read as `local`) or `false` (read as `none`).
 - `workspace: worktree | in-place` — chosen and recorded by the plan phase when it creates the branch (3.2.2). Empty only in plans that predate this; implementation then asks (3.3.1).
 
 **Interactive** is the process as written in section 3: each phase ends by offering the next, and the user decides on each review finding.
@@ -160,9 +165,9 @@ These plan frontmatter keys record how a unit of work runs. The issue phase asks
 **Automated.** After the user approves the plan, implementation, review, and the fixes for related review findings run back to back, with no offers, confirmations, or per-finding questions. The human is next involved at the manual-review hand-over (3.4.6), with the finished, reviewed branch in front of them, or earlier at a stop condition. Automated mode:
 
 - does **not** suppress stop conditions. The deviation rule (3.3.4), a missing required tool, a failing test that cannot be fixed on the branch, a dirty worktree, and every other stop in the skills still stop the run, name what is missing, and wait for the user. The run resumes from plan state.
-- never approves a plan, signs off a review, files, or merges. After the hand-over the user signs off (3.4.7) and filing is a separate invocation.
+- never approves a plan or signs off a review on its own. After the hand-over the user signs off (3.4.7), and filing follows only on their request. The exception is `manual_review: deployed`, whose sign-off and merge approval the user gave with the plan approval: the run files and ships without stopping, and the hand-over comes after the merge.
 - cannot use the user-driven review alternative (3.4.2b), which needs the human mid-run. The plan phase therefore checks review capability before the user approves (3.2.8), so the user is not pulled back in once the run is under way.
-- chains by invoking the next skill. A harness that cannot call skills from skills stops at each hand-off and tells the user the one command left (`landmark-implement`, then `landmark-review`); the run resumes from plan state.
+- chains by invoking the next skill. A harness that cannot call skills from skills stops at each hand-off and tells the user the one command left (`landmark-implement`, then `landmark-review`, and with `manual_review: deployed`, `landmark-file`); the run resumes from plan state.
 
 ## 3. Phases
 
@@ -175,7 +180,7 @@ These plan frontmatter keys record how a unit of work runs. The issue phase asks
 - Check for duplicates (`gh issue list --search`, or search `docs/ISSUES.md`).
 - No codebase research, no architecture, no solutioning. That is planning's job.
 - `github` → `gh issue create`, creating the type label if it does not exist. `file` → append to `docs/ISSUES.md` and commit to the integration branch (procedure above).
-- **Workflow choices**, asked in the same batch as the fields. *Mode:* `interactive` (default) or `automated` (section 2). *Manual review:* should the agent bring up a dev server for manual review? Asked only when `dev_environment` is set; otherwise recorded as no. Either is not asked when its repo default (`default_mode`, `default_manual_review`) is set; the default is applied and stated. The answers are recorded in the issue (GitHub: a `## Workflow` section in the body; file: the `Mode` and `Manual review` fields) and carried into the plan.
+- **Workflow choices**, asked in the same batch as the fields. *Mode:* `interactive` (default) or `automated` (section 2). *Manual review:* `local` (offered only when `dev_environment` is set), `deployed` (offered only with `mode: automated`), or `none` (section 2). When `none` is the only option, it is recorded without asking. Either is not asked when its repo default (`default_mode`, `default_manual_review`) is set and available; the default is applied and stated. The answers are recorded in the issue (GitHub: a `## Workflow` section in the body; file: the `Mode` and `Manual review` fields) and carried into the plan.
 
 `docs/ISSUES.md` format:
 
@@ -193,7 +198,7 @@ Next ID: 3
 - **Current state:** ...
 - **Desired state:** ...
 - **Mode:** interactive       # interactive | automated
-- **Manual review:** no       # yes | no — bring up a dev server for manual review
+- **Manual review:** none     # local | deployed | none
 - **Plan:** docs/plans/...    # set by the plan phase
 
 ## Closed
@@ -210,7 +215,7 @@ Next ID: 3
 5. **Research pass 2.** Verify the decisions from the interview against the code. Loop back to the user if something does not hold.
 6. **Write the plan** from the template to `docs/plans/YYYYMMDD-<n>-<slug>.md`, with `mode` and `manual_review` from the issue and `workspace` from step 2. Every to-do item must be a single committable step. Testing is part of the plan; if there is no `test_command`, the plan states how correctness will be checked instead. "Risks & open questions" should be empty or explicitly accepted.
 7. Commit on the feature branch: `docs: plan for #<n> — <title>`. Record the plan path on the issue (GitHub comment, or the `Plan:` line in `docs/ISSUES.md` via the integration-branch procedure).
-8. Present the plan with its `mode` and `manual_review`; the user may change them here. Offer: approve / revise / abandon. In automated mode, the review mode (3.4.2) is settled before approval, because the user must not be pulled back in once the run starts: sub-agents if available, else the shell-driven or same-context alternative with the user's explicit acceptance, else switch the plan to `interactive`; record it as `Mode:` under Review. On approval set `status: approved`, commit. Interactive: offer to start implementation. Automated: continue straight into implementation.
+8. Present the plan with its `mode` and `manual_review`; the user may change them here. Offer: approve / revise / abandon. In automated mode, the review mode (3.4.2) is settled before approval, because the user must not be pulled back in once the run starts: sub-agents if available, else the shell-driven or same-context alternative with the user's explicit acceptance, else switch the plan to `interactive`; record it as `Mode:` under Review. With `manual_review: deployed`, say plainly that approval also gives the review sign-off and the merge into the integration branch once checks pass, and that the user will next hear from the run after the merge or at a stop condition. `deployed` with `mode: interactive` is not a valid combination: ask the user to change one. On approval set `status: approved`, commit. Interactive: offer to start implementation. Automated: continue straight into implementation.
 
 ### 3.3 Implement
 
@@ -220,7 +225,7 @@ Next ID: 3
 2. Set `status: implementing`.
 3. For each unchecked to-do, in order: implement; run relevant tests (or the plan's stated check when `test_command` is empty); tick the box in the plan; commit code + plan together with the step-numbered subject.
 4. **Deviation rule.** If a step cannot be done as planned, stop. Propose the amendment, update the plan's "Implementation notes" and affected sections, get agreement, then continue. Never silently diverge.
-5. If `manual_review: true`, `dev_environment` is set, and `mode: interactive`, bring services up after meaningful changes and give the user concrete manual-test steps. Seeding a local database for a scenario is fine. When `manual_review` is false, never start `dev_environment`. In automated mode nothing is started mid-run; the environment comes up once, at the review hand-over (3.4.6).
+5. If `manual_review: local` and `mode: interactive`, bring services up after meaningful changes and give the user concrete manual-test steps. Seeding a local database for a scenario is fine. With any other value, never start `dev_environment`. In automated mode nothing is started mid-run; with `local`, the environment comes up once, at the review hand-over (3.4.6).
 6. When all boxes are ticked: set `status: implemented`, commit. Interactive: summarize what changed, give the manual-test steps, and offer review. Automated: start review immediately. No PR yet.
 
 ### 3.4 Review
@@ -241,7 +246,7 @@ Next ID: 3
    - Automated: fix every related finding that is not a `nit`, each as its own commit, and re-run tests; a fix that needs a plan amendment is a deviation (3.3.4) and stops the run. Nits and unrelated findings are recorded and shown at the hand-over, where the user decides whether to open issues. No per-finding questions.
 
    Record the reconciled list and resolutions in the plan's "Review" section. Delete `docs/reviews/<plan-basename>.md` if it was created.
-6. **Manual review.** If `manual_review: true` and `dev_environment` is set, rebuild and start services. Give the user the manual-test steps and `manual_test_url`. Otherwise give the steps and say the environment is theirs. In automated mode this hand-over is where the human returns: present what changed, the findings fixed (with commits), the deferred nits and unrelated findings, and test results. Wait.
+6. **Manual review.** `local`: rebuild and start services; give the user the manual-test steps and `manual_test_url`. `none`: give the steps and say the environment is theirs. Either way, in automated mode this hand-over is where the human returns: present what changed, the findings fixed (with commits), the deferred nits and unrelated findings, and test results. Wait. `deployed`: no hand-over here; record in the Review section that the sign-off was given at plan approval, set `status: reviewed`, and continue into filing, which ships; the full report, plus the manual-test steps for the deployed environment, comes after the merge.
 7. On user sign-off: set `status: reviewed`, commit, offer filing. A request to file or ship at the hand-over ("lgtm, file and merge") is the sign-off: record it and continue straight into filing, carrying whether the user asked for the merge. Problems found in manual review are related findings: fix, commit, return to step 6.
 
 ### 3.5 File
@@ -253,8 +258,8 @@ Next ID: 3
 3. Bring the branch up to date with the integration branch per `merge_strategy`. Conflicts are a stop-and-ask; after resolving them, re-run `test_command`.
 4. Set `status: filed` in the plan **before** the PR or merge, so the final state travels with the branch.
    - **`issue_tracker: github`:** set `pr: ""` for now, commit, push, `gh pr create --base <integration_branch>` with a body built from the plan (goal, decisions, testing, review summary) and `Closes #<n>`. Then write the PR URL into `pr:`, commit, push. Link it.
-   - **`issue_tracker: file`:** set `pr: local`, commit. The "PR" is a chat message: summary, commit list, diff stat, test results. Wait for the user to accept. On accept, in the main checkout, merge into the integration branch using `merge_strategy`, mark the issue `done` under Closed in `docs/ISSUES.md`, commit, and push if there is an upstream.
-5. **Ship.** Filing ships when the user asks for the merge ("file and merge", "merge the PR"; a plan already `filed` with a PR resumes here), or when `ship: merge` is set and the user signed off the review. Otherwise the PR waits for the user. Shipping: leave the workspace (remove the worktree, stopping if it has uncommitted changes, or return the main checkout to the integration branch); `github`: wait for the PR's checks (`gh pr checks --watch`; a failing check is a stop), then `gh pr merge --<merge_strategy> --delete-branch` from the main checkout, never bypassing branch protection; then, for any merge Landmark performed (including the local one above), clean up without asking: delete the local branch (`-D`, which a squash merge requires), delete the remote branch if it remains, prune remote-tracking refs, and sync the integration branch in the main checkout. Finally run `post_merge` if set and report its output; its failure does not undo the merge. Help create the integration → production PR only if the user asks; never open it unprompted.
+   - **`issue_tracker: file`:** set `pr: local`, commit. The "PR" is a chat message: summary, commit list, diff stat, test results. Wait for the user to accept, unless this filing ships (step 5), which is the acceptance. On accept, in the main checkout, merge into the integration branch using `merge_strategy`, mark the issue `done` under Closed in `docs/ISSUES.md`, commit, and push if there is an upstream.
+5. **Ship.** Filing ships when the user asks for the merge ("file and merge", "merge the PR"; a plan already `filed` with a PR resumes here), when `ship: merge` is set and the user signed off the review, or when the plan has `manual_review: deployed` (sign-off and merge approval given at plan approval). Otherwise the PR waits for the user. Shipping: leave the workspace (remove the worktree, stopping if it has uncommitted changes, or return the main checkout to the integration branch); `github`: wait for the PR's checks (`gh pr checks --watch`; a failing check is a stop), then `gh pr merge --<merge_strategy> --delete-branch` from the main checkout, never bypassing branch protection; then, for any merge Landmark performed (including the local one above), clean up without asking: delete the local branch (`-D`, which a squash merge requires), delete the remote branch if it remains, prune remote-tracking refs, and sync the integration branch in the main checkout. Finally run `post_merge` if set and report its output; its failure does not undo the merge. With `deployed`, the report is the full automated-mode hand-over (3.4.6) plus the manual-test steps for the deployed environment. Help create the integration → production PR only if the user asks; never open it unprompted.
 
 ## 4. Capability requirements by phase
 

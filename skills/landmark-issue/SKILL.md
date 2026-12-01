@@ -31,10 +31,10 @@ From what the user has said, draft:
 
 And ask for two workflow choices; they are not design, and the plan phase needs them:
 
-- **Mode** — `interactive` (default) or `automated`. In automated mode, once the user approves the plan, implementation, review, and the fixes for related findings run back to back without prompts. The user is next involved at the manual-review hand-over, or earlier if the run hits a stop condition (a missing tool, a plan deviation, a failure it cannot fix). Automated mode never approves, signs off, files, or merges.
-- **Manual review** — should the agent bring up a dev server so the user can test by hand once the review is done? `yes` | `no`. Ask only when `dev_environment` in the settings block is non-empty. If it is empty, record `no` and tell the user that no dev environment is configured, so manual review will be steps only.
+- **Mode** — `interactive` (default) or `automated`. In automated mode, once the user approves the plan, implementation, review, and the fixes for related findings run back to back without prompts. The user is next involved at the manual-review hand-over, or earlier if the run hits a stop condition (a missing tool, a plan deviation, a failure it cannot fix). Automated mode never approves a plan or signs off a review by itself; only with manual review `deployed` does the plan approval also give the sign-off and the merge approval.
+- **Manual review** — when and where does the user test by hand? `local`: once the review is done, the agent brings up a dev server and waits for the user's sign-off (offer only when `dev_environment` in the settings block is non-empty). `deployed`: the user tests after the change is merged and deployed; approving the plan then also gives the review sign-off and the merge approval, so the run goes all the way through the merge (offer only with `mode: automated`). `none`: no dev server; the user gets manual-test steps at the hand-over and signs off. When `none` is the only option, record it without asking and say why.
 
-**Repo defaults.** If the settings block sets `default_mode`, use it for **Mode** without asking; if `dev_environment` is set and `default_manual_review` is set, use it for **Manual review** without asking. State each applied value and that it is the repo default, so the user can override it. A key missing from the settings block counts as empty.
+**Repo defaults.** If the settings block sets `default_mode`, use it for **Mode** without asking. If it sets `default_manual_review` and that value is offered for this issue (see above), use it for **Manual review** without asking; otherwise ask. State each applied value and that it is the repo default, so the user can override it. A key missing from the settings block counts as empty.
 
 **Proposing a default.** When the user says a choice is standing ("always automated"), or the last three plans in `docs/plans/` record the same `mode` (or `manual_review`) as the answer just given, offer once to set `default_mode` (or `default_manual_review`) to that value. Only on an explicit yes, edit the settings block in `AGENTS.md` on `<integration_branch>` in the main checkout, with the integration-branch procedure in step 3 (its steps 1–2, the edit, then 6–7), committing `chore: set <key> in Landmark settings`. Never change a settings key unasked.
 
@@ -67,7 +67,7 @@ Body format:
 
 ## Workflow
 Mode: <interactive | automated>
-Manual review: <yes | no>
+Manual review: <local | deployed | none>
 ```
 
 If `gh` fails for auth or permission reasons, **stop** and offer two alternatives: fix auth and retry, or switch this repo to `issue_tracker: file` (edit the settings block, tell the user, then continue below). Use `gh` for every GitHub operation; never fall back to `curl`, raw API calls, or browser steps.

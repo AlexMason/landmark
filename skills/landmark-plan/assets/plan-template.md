@@ -6,7 +6,7 @@ branch: <type>/<n>-<slug>
 status: draft
 created: <YYYY-MM-DD>
 mode: <interactive | automated>
-manual_review: <true | false>
+manual_review: <local | deployed | none>
 workspace: <worktree | in-place>   # chosen when landmark-plan creates the branch
 pr: ""
 ---

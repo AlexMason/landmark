@@ -71,9 +71,11 @@ Never silently diverge from the plan. The plan is what reviewers will check the 
 
 ### 4. Keep the dev environment honest
 
-- `manual_review: false` (or `dev_environment` empty): never run `dev_environment`. Give no per-step manual-test instructions beyond what the plan's **Testing** section says.
-- `manual_review: true`, `mode: automated`: do not start it mid-run; nobody is watching. `landmark-review` brings it up once, at the hand-over.
-- `manual_review: true`, `mode: interactive`: run `dev_environment` after any step that changes runtime behavior, so the user can poke at it. After each such step, give short manual-test instructions: what to open (`manual_test_url` if set), what to do, what they should see. Seeding a local database for a specific scenario is fine and should be described. If the command fails, **stop** and report; do not continue implementing against a broken environment without the user saying so.
+`manual_review` is `local`, `deployed`, or `none` (a plan written before these values says `true`, read as `local`, or `false`, read as `none`).
+
+- `none` or `deployed` (or `dev_environment` empty): never run `dev_environment`. Give no per-step manual-test instructions beyond what the plan's **Testing** section says.
+- `local`, `mode: automated`: do not start it mid-run; nobody is watching. `landmark-review` brings it up once, at the hand-over.
+- `local`, `mode: interactive`: run `dev_environment` after any step that changes runtime behavior, so the user can poke at it. After each such step, give short manual-test instructions: what to open (`manual_test_url` if set), what to do, what they should see. Seeding a local database for a specific scenario is fine and should be described. If the command fails, **stop** and report; do not continue implementing against a broken environment without the user saying so.
 
 ### 5. Finish
 

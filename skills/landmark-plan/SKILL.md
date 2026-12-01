@@ -77,7 +77,7 @@ Cover at minimum:
 - **Compatibility** — migrations, existing data, existing callers, rollback.
 - **Testing** — what level, what cases, what is hard to test and how to handle it.
 - **Done** — how the user will know it works; manual test steps if `dev_environment` applies.
-- **Workflow** — `mode` and `manual_review` come from the issue (its `## Workflow` section or `Mode` / `Manual review` fields). Ask for them here only if the issue lacks them (an older issue), with the same rules as `landmark-issue`: skip the manual-review question and record `no` when `dev_environment` is empty.
+- **Workflow** — `mode` and `manual_review` come from the issue (its `## Workflow` section or `Mode` / `Manual review` fields). Ask for them here only if the issue lacks them (an older issue), with the same rules as `landmark-issue`: offer `local` only when `dev_environment` is set and `deployed` only with `mode: automated`; record `none` without asking when it is the only option. An older issue's `yes` / `no` reads as `local` / `none`.
 
 Where the user's answer conflicts with what the research found, say so and resolve it now. Record each decision with the alternative considered and the reason; this becomes the **Decisions** table.
 
@@ -98,7 +98,7 @@ Fill every section. Standards:
 - **Steps** are the contract with `landmark-implement`. Each is one committable unit that leaves the branch working. Tests come before or alongside the code they cover. Typical range is 3–12 steps; more than that suggests the issue should be split.
 - **Testing** is not optional. If there is no `test_command`, the plan must say how correctness will be checked anyway (and the first step may be to add a test runner).
 - **Risks & open questions** must be empty or each item marked *accepted*.
-- Frontmatter: `issue`, `title`, `type`, `branch`, `status: draft`, `created`, `mode`, `manual_review` (from the issue; `true` | `false`), `workspace` (from step 1: `worktree` | `in-place`), `pr: ""`.
+- Frontmatter: `issue`, `title`, `type`, `branch`, `status: draft`, `created`, `mode`, `manual_review` (from the issue; `local` | `deployed` | `none`), `workspace` (from step 1: `worktree` | `in-place`), `pr: ""`.
 
 Commit on the feature branch:
 
@@ -113,11 +113,11 @@ Record the plan path on the issue:
 
 ### 6. Present and gate
 
-Show the user the plan (the whole file, or a tight summary with the Decisions table and Steps list in full), stating its `mode` and `manual_review`. The user may change either here; update the frontmatter if so.
+Show the user the plan (the whole file, or a tight summary with the Decisions table and Steps list in full), stating its `mode` and `manual_review`. The user may change either here; update the frontmatter if so. `manual_review: deployed` with `mode: interactive` is not a valid combination: ask the user to change one before offering approval.
 
 If `mode: automated`, settle the review mode **before** offering approval, because the user must not be pulled back in once the run starts. Determine honestly whether the harness can spawn fresh-context sub-agents. Yes → record `Mode: sub-agents` under the plan's **Review** section. No → offer, and let the user choose: (a) shell-driven review through the harness's non-interactive mode, if it has one; (c) same-context self-review, labeled lower-confidence, only on the user's explicit acceptance; or switch the plan to `mode: interactive`. The user-driven alternative (b) needs the human mid-run and is not offered. Record the choice as `Mode: <a|c>` under **Review**.
 
-Commit any of these changes with the plan: `docs: plan for #<n> — workflow settings`. Then say what approval starts: an unattended run of implement → review → fixes, with the next contact at the manual-review hand-over or at a stop condition.
+Commit any of these changes with the plan: `docs: plan for #<n> — workflow settings`. Then say what approval starts: an unattended run of implement → review → fixes, with the next contact at the manual-review hand-over or at a stop condition. With `manual_review: deployed`, say plainly that approval **also** gives the review sign-off and the merge into `<integration_branch>` once its checks pass (and, under trunk branching, that this is the production branch), that the run then cleans up the worktree and branch, and that the next contact is the report after the merge, or a stop condition.
 
 Offer exactly three options:
 
