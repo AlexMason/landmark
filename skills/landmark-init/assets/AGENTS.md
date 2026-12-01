@@ -37,7 +37,7 @@ landmark:
 
 This repository follows the Landmark process (https://github.com/alexmason/landmark). It applies to **every** change, however small, whether or not the user names a skill. The settings block above is authoritative.
 
-**Before touching code**, find out where the work stands: run `landmark-status`, or read the frontmatter of `docs/plans/*.md`. Then follow the phase the work is in:
+**Before touching code**, find out where the work stands: run `landmark-status`, or read the frontmatter of `docs/plans/*.md` on the integration branch and of the plan on each `feature/`, `fix/`, `chore/`, and `docs/` branch. Then follow the phase the work is in:
 
 | State                                    | Do this                                                     |
 | ---------------------------------------- | ----------------------------------------------------------- |
@@ -63,7 +63,7 @@ Rules that hold in every harness:
 - **The plan is the contract.** If it turns out to be wrong or incomplete, stop, propose an amendment, get agreement, update the plan, then continue. In automated mode only, a *minor* deviation (no change to a Decision, the Goal or a Non-goal, a designed interface or data shape, a dependency, or the step list) is recorded as a dated Implementation notes entry and the run continues; it is listed first at the hand-over. When in doubt, it is not minor.
 - **GitHub goes through `gh`** whenever the repo has a GitHub remote (issues, PRs, comments); never `curl`, raw API calls, or browser steps.
 - **Stop, don't improvise.** When a required tool is missing or a step cannot be done as written, say exactly what is missing and offer the documented alternative. Do not work around it without explicit approval.
-- **State lives in the repository.** Resume from `docs/plans/` frontmatter and Git, never from memory of an earlier session.
+- **State lives in the repository.** Resume from plan frontmatter and Git, never from memory of an earlier session. Plans in flight live on their feature branches, not yet on the integration branch; `landmark-status` reads both. A `filed` plan is done once its PR is merged.
 - If the `landmark-*` skills are not installed, read the specification at https://github.com/alexmason/landmark/blob/main/docs/process.md and follow the matching phase there; do not proceed from memory.
 
 <!-- landmark:process:end -->

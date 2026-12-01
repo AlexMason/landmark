@@ -11,6 +11,7 @@ Record *what* and *why*. Not *how*. Design belongs in `landmark-plan`.
 
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`.
 2. Note `issue_tracker` (`github` | `file`) and `integration_branch`. Do not re-detect; the settings are authoritative.
+3. **In flight.** Find the units of work still open: each local branch under `feature/`, `fix/`, `chore/`, `docs/` (`git for-each-ref --format='%(refname:short)' refs/heads/feature refs/heads/fix refs/heads/chore refs/heads/docs`) whose plan, read from the branch tip (the file `git diff --name-only <integration_branch>...<branch> -- docs/plans/` lists), has a status other than `filed` or `abandoned`, or is `filed` with `pr: ""`. Show them in one line before anything else, with status and workspace, e.g. `In flight: #1 in-review (main checkout, in-place), #9 implementing (worktree)`. Say nothing when there are none. This is informational; do not stop.
 
 ## Rule
 

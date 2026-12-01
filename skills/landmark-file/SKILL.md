@@ -11,7 +11,7 @@ Prove it, open the PR, and, when shipping, merge it and clean up. Merging integr
 
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`. Note `issue_tracker`, `integration_branch`, `default_branch`, `merge_strategy`.
 2. Locate the plan (named, or the single plan with `status: reviewed`; ask if several; **stop** if none).
-3. Validate `status`: `reviewed` → proceed. `filed` with a PR URL in `pr:` and the user asking to merge → go straight to step 4. Anything else → **stop** and explain. The user may override ("file it anyway"); if so, add `Filed without review sign-off at user's request` under the plan's **Review** section before continuing.
+3. Validate `status`: `reviewed` → proceed. `filed` with a PR URL in `pr:` and the user asking to merge → go straight to step 4. `filed` with `pr: ""` and `issue_tracker: github` → filing was interrupted after the plan was marked filed: say so, run steps 1–2 again, then resume step 3 at its first step without re-committing `status: filed`. Anything else → **stop** and explain. The user may override ("file it anyway"); if so, add `Filed without review sign-off at user's request` under the plan's **Review** section before continuing.
 4. Enter the workspace named by the plan's `workspace:` field; `<branch>` below means the plan's `branch`. `worktree` → find the branch's worktree with `git worktree list --porcelain`; if there is none, create it at `../<repo>.worktrees/<branch with / replaced by ->` with `git worktree add` (`<repo>` is the main checkout's directory name; if the main checkout has the branch checked out, **stop** and ask when it is dirty, otherwise `git checkout <integration_branch>` there first), then run `worktree_setup` in it when the settings block sets one (a failure is a **stop**). `in-place` → the main checkout (first entry of `git worktree list`); if it is not on the branch, **stop** and ask when it is dirty, otherwise `git checkout <branch>`. `workspace` empty → **stop**: the plan was never implemented through `landmark-implement`; suggest it. Any other value → **stop** and ask the user to pick `worktree` or `in-place`. Run every command from the workspace. If it has uncommitted changes, **stop** and ask.
 
 ## Rule
@@ -49,7 +49,7 @@ The `filed` state must travel with the branch into the integration branch, so it
 
 **PR path: `issue_tracker: github`**
 
-1. Set `status: filed` (leave `pr: ""`). Commit `docs: #<n> filed`. `git push -u origin <branch>`.
+1. Set `status: filed` (leave `pr: ""`). Commit `docs: #<n> filed`. `git push -u origin <branch>`. When resuming an interrupted filing, first look for a PR this branch already has (`gh pr list --head <branch> --state all`); if one exists, skip to 4 and record it rather than opening a second.
 2. Build the PR body from the plan:
 
    ```

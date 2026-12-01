@@ -12,7 +12,8 @@ The most important phase. Every significant decision is made here so that implem
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`.
 2. Require an issue number. If the user has not given one and no matching issue exists, **stop**: ask the user to run `landmark-issue` first (invoke it yourself if the harness lets skills call skills), then return here with the number.
 3. Load the issue (`gh issue view <n>` or the entry in `docs/ISSUES.md`).
-4. If a plan for this issue already exists in `docs/plans/`, show its `status` and ask whether to revise it or start over. Do not silently overwrite.
+4. If a plan for this issue already exists, in `docs/plans/` on `<integration_branch>` or on a local branch for this issue (`git for-each-ref refs/heads/*/<n>-*`), show its `status` and ask whether to revise it or start over. Do not silently overwrite.
+5. **In flight.** Find the units of work still open: each local branch under `feature/`, `fix/`, `chore/`, `docs/` (`git for-each-ref --format='%(refname:short)' refs/heads/feature refs/heads/fix refs/heads/chore refs/heads/docs`) whose plan, read from the branch tip (the file `git diff --name-only <integration_branch>...<branch> -- docs/plans/` lists), has a status other than `filed` or `abandoned`, or is `filed` with `pr: ""`. Show them in one line before anything else, with status and workspace, e.g. `In flight: #1 in-review (main checkout, in-place), #9 implementing (worktree)`. Say nothing when there are none. This is informational; do not stop.
 
 ## Rule
 
@@ -22,7 +23,7 @@ If any step cannot be completed as written, stop, say what is missing, and offer
 
 ### 1. Branch and workspace
 
-Start in the main checkout (first entry of `git worktree list`); if the current directory is a linked worktree, switch to the main checkout. If there are uncommitted changes on its current branch, **stop** and ask the user to commit or stash them. Then sync the integration branch:
+Start in the main checkout (first entry of `git worktree list`); if the current directory is a linked worktree, switch to the main checkout. If there are uncommitted changes on its current branch, **stop** and ask the user to commit or stash them. If the main checkout has the branch of an in-flight `in-place` unit checked out (precondition 5), say before switching away: `#<n> (<status>) stays on <its branch>; it is not on <integration_branch>`. Then sync the integration branch:
 
 ```
 git checkout <integration_branch>

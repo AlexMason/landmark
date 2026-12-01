@@ -150,11 +150,15 @@ The plan file's frontmatter is the state machine. It is the **only** place phase
 | `implementing` | implement                    | Steps in progress                             | resume implement     |
 | `implemented`  | implement                    | All steps committed                           | review               |
 | `in-review`    | review                       | Reviewers running or findings unresolved      | resume review        |
-| `reviewed`     | review (after user sign-off) | Findings resolved, manually tested            | file                 |
-| `filed`        | file                         | PR open, or local "PR" accepted and merged    | merge / done         |
+| `reviewed`     | review (after user sign-off) | Findings resolved, manually tested (or, with `manual_review: deployed`, sign-off given at plan approval) | file |
+| `filed`        | file                         | PR open or merged, or local "PR" accepted and merged | merge / done |
 | `abandoned`    | user                         | Dropped; branch may be deleted                | —                    |
 
 Every skill validates the incoming status before acting. A mismatch is a stop-and-ask, not a reason to guess.
+
+**Where plans live.** A plan is committed on its feature branch and reaches the integration branch only when that branch is merged. Reading state therefore means reading `docs/plans/` on the integration branch **and** the plan each local work branch (`feature/`, `fix/`, `chore/`, `docs/`) adds, where the branch copy is the current one. `filed` is resolved against the tracker: a plan whose PR is merged (`gh pr view`), or whose `file`-tracker issue is closed, is **done**; a `filed` plan with `pr: ""` means filing was interrupted, and `landmark-file` resumes it without opening a second PR.
+
+**In flight.** A unit of work is in flight from planning until it is done or `abandoned`. `landmark-issue` and `landmark-plan` open by listing the units in flight in one line (status and workspace), so unfinished work stays visible when new work starts; `landmark-plan` also says so when it switches the main checkout away from an in-flight `in-place` branch, whose work is then no longer visible in the main checkout. `landmark-status` reports units in flight, done units, and leftover worktrees and branches.
 
 ### Workflow mode
 
