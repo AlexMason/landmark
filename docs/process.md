@@ -74,7 +74,7 @@ All Landmark documents live under `docs/`. Nothing else goes in `docs/` on Landm
 
 ### Settings block
 
-`AGENTS.md` carries a fenced YAML block under `## Landmark settings`. Every skill reads it first. `landmark-init` writes every key; later skills only read.
+`AGENTS.md` carries a fenced YAML block under `## Landmark settings`. Every skill reads it first. `landmark-init` writes every key. Other skills change a key only through a settings amendment (below).
 
 ```yaml
 landmark:
@@ -88,7 +88,19 @@ landmark:
   coverage_command: ""          # optional
   dev_environment: ""           # (re)build + start local services, e.g. "docker compose up -d --build"
   manual_test_url: ""           # optional, e.g. http://localhost:3000
+  default_mode: ""              # interactive | automated; empty = ask per unit of work
+  default_manual_review: ""     # true | false; empty = ask per unit of work
+  default_workspace: ""         # worktree | in-place; empty = ask per unit of work
+  worktree_setup: ""            # run in every new worktree, e.g. "npm ci"; empty = none
 ```
+
+**Missing keys.** A key absent from the block (a block written by an older version) reads as empty. Skills never stop because an optional key is absent.
+
+**Repo defaults.** `default_mode`, `default_manual_review`, and `default_workspace` answer the matching per-unit question without asking it. The agent states the value it applied and that it came from the repo default ("Mode: automated (repo default)"), and the user can still change it for one unit of work at the plan approval gate. `default_manual_review` applies only when `dev_environment` is set; otherwise `manual_review` is `false` as before. Empty means the question is asked, as before.
+
+**Worktree setup.** Whenever a phase creates a worktree, it runs `worktree_setup` in it (when set) before anything else; a failure is a stop. When it is empty and a check or `dev_environment` fails in a fresh worktree for missing untracked files, the stop-and-ask in Workspace applies, and the agent offers to record the user's answer as `worktree_setup`.
+
+**Settings amendments.** A skill other than `landmark-init` may propose setting one key when the user shows a standing preference: they say so ("always use worktrees"), or the last three plans in `docs/plans/` record the same answer to the question the key would answer. Propose it at most once per unit of work, name the key and value, and write it only on an explicit yes. The edit goes to the integration branch through the procedure below, committed as `chore: set <key> in Landmark settings`. A declined proposal changes nothing.
 
 **GitHub access.** When the repository has a GitHub remote, `gh` is the interface to it: issues, labels, comments, and PRs all go through `gh`, never raw API calls, `curl`, or browser steps. `landmark-init` therefore tests access whenever a remote exists: `gh auth status` for the remote's host, then `gh repo view` for the remote's repository. If either fails, init stops and offers the alternatives: fix it (install `gh`, authenticate, or create the remote repository) and retry, or explicitly choose `issue_tracker: file` with the user's approval. Init never falls back to `file` silently.
 
@@ -102,7 +114,7 @@ Landmark owns everything between the markers. Re-running init replaces it, so pr
 
 ### Committing to the integration branch from elsewhere
 
-Two kinds of edit go directly to the integration branch rather than through a PR: the `landmark-init` bootstrap and `docs/ISSUES.md` edits. They are tracker state, not feature work. Run the procedure in the main checkout, never inside a linked worktree (the integration branch is normally checked out in the main checkout, and a branch cannot be checked out twice). The procedure, used whenever the main checkout is not already on the integration branch:
+Three kinds of edit go directly to the integration branch rather than through a PR: the `landmark-init` bootstrap, settings amendments, and `docs/ISSUES.md` edits. They are configuration and tracker state, not feature work. Run the procedure in the main checkout, never inside a linked worktree (the integration branch is normally checked out in the main checkout, and a branch cannot be checked out twice). The procedure, used whenever the main checkout is not already on the integration branch:
 
 ```
 git stash --include-untracked        # only if the working tree is dirty
@@ -135,7 +147,7 @@ Every skill validates the incoming status before acting. A mismatch is a stop-an
 
 ### Workflow mode
 
-These plan frontmatter keys record how a unit of work runs. The issue phase asks for `mode` and `manual_review`; the plan phase asks for `workspace` when it creates the branch (see Workspace in section 1). The plan phase copies the issue's answers into the plan and confirms them at the approval gate.
+These plan frontmatter keys record how a unit of work runs. The issue phase asks for `mode` and `manual_review`; the plan phase asks for `workspace` when it creates the branch (see Workspace in section 1). A repo default (section 1, Settings block) answers any of the three without asking. The plan phase copies the issue's answers into the plan and confirms them at the approval gate.
 
 - `mode: interactive | automated` (default `interactive`).
 - `manual_review: true | false` — whether the agent brings up a dev server (`dev_environment`) for this unit of work. It is only asked when `dev_environment` is set; otherwise it is `false`. When `false`, the agent never starts `dev_environment` for this unit; it still gives manual-test steps.
@@ -161,7 +173,7 @@ These plan frontmatter keys record how a unit of work runs. The issue phase asks
 - Check for duplicates (`gh issue list --search`, or search `docs/ISSUES.md`).
 - No codebase research, no architecture, no solutioning. That is planning's job.
 - `github` → `gh issue create`, creating the type label if it does not exist. `file` → append to `docs/ISSUES.md` and commit to the integration branch (procedure above).
-- **Workflow choices**, asked in the same batch as the fields. *Mode:* `interactive` (default) or `automated` (section 2). *Manual review:* should the agent bring up a dev server for manual review? Asked only when `dev_environment` is set; otherwise recorded as no. The answers are recorded in the issue (GitHub: a `## Workflow` section in the body; file: the `Mode` and `Manual review` fields) and carried into the plan.
+- **Workflow choices**, asked in the same batch as the fields. *Mode:* `interactive` (default) or `automated` (section 2). *Manual review:* should the agent bring up a dev server for manual review? Asked only when `dev_environment` is set; otherwise recorded as no. Either is not asked when its repo default (`default_mode`, `default_manual_review`) is set; the default is applied and stated. The answers are recorded in the issue (GitHub: a `## Workflow` section in the body; file: the `Mode` and `Manual review` fields) and carried into the plan.
 
 `docs/ISSUES.md` format:
 
@@ -190,7 +202,7 @@ Next ID: 3
 **Purpose:** make every significant decision before any code is written.
 
 1. Require an issue number. If none exists, stop and have the issue phase run first.
-2. Sync the integration branch. Ask where the work happens: `worktree` (recommended) or `in-place` (Workspace, section 1). Create `<type>/<n>-<slug>` in that workspace: for `worktree`, create the branch from the integration branch and add its worktree, so the main checkout stays on the integration branch; for `in-place`, create and check it out in the main checkout. The rest of planning runs in the workspace.
+2. Sync the integration branch. Ask where the work happens: `worktree` (recommended) or `in-place` (Workspace, section 1), unless `default_workspace` is set, which is applied and stated. Create `<type>/<n>-<slug>` in that workspace: for `worktree`, create the branch from the integration branch, add its worktree, and run `worktree_setup` in it, so the main checkout stays on the integration branch; for `in-place`, create and check it out in the main checkout. The rest of planning runs in the workspace.
 3. **Research pass 1.** Read the parts of the codebase the issue touches: entry points, data model, existing patterns, tests. In large repos, fan out to sub-agents if the harness supports them.
 4. **Interview.** Socratic, in small batches (3–5 questions). Surface assumptions rather than confirm them. Cover at minimum: scope boundaries and non-goals; data and interface shape; failure modes and edge cases; migration / backward compatibility; test strategy; definition of done. Mode and manual review come from the issue; ask for them here only if the issue lacks them. Use the harness's structured-question tool when available.
 5. **Research pass 2.** Verify the decisions from the interview against the code. Loop back to the user if something does not hold.

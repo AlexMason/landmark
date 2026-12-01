@@ -39,13 +39,15 @@ When a Git remote exists, `gh` is the interface to it for the rest of the proces
 
 ### 4. Determine settings
 
-If `AGENTS.md` already has a `## Landmark settings` block, read it; those values stand and only `version` will change. Otherwise ask the user, in one batch:
+If `AGENTS.md` already has a `## Landmark settings` block, read it; those values stand and only `version` will change, plus any keys missing from it (an older block). Ask for the missing keys in one batch, using the questions below that apply; an empty answer keeps today's behavior. Otherwise ask the user, in one batch:
 
 1. **Branching** — `gitflow` (`main` + `dev`, the default) or `trunk` (one branch)?
 2. **`test_command`** — how to run the test suite (empty if none yet).
 3. **`coverage_command`** — optional.
 4. **`dev_environment`** — the command that rebuilds and starts local services, if any.
 5. **`manual_test_url`** — optional.
+6. **Repo defaults** — optional; each empty value means the question is asked per unit of work. `default_mode` (`interactive` | `automated`), `default_workspace` (`worktree` | `in-place`), and, only when `dev_environment` is set, `default_manual_review` (`true` | `false`).
+7. **`worktree_setup`** — optional command run in every new worktree to provision untracked files (dependencies, `.env`). Suggest one from the lockfile you see (`npm ci`, `pnpm install --frozen-lockfile`, `bun install --frozen-lockfile`, …); never invent one without a lockfile or manifest to base it on.
 
 Derive the rest:
 
@@ -62,7 +64,7 @@ Derive the rest:
 
 - no `AGENTS.md` → copy the asset in full;
 - exists without a `## Landmark settings` section → append from that heading to the end of the asset (the settings block and the process section), leaving existing content untouched;
-- exists with a settings block → update `version` in the block, then make sure the process section is current: if the `<!-- landmark:process:begin` and `<!-- landmark:process:end -->` markers both exist, replace everything from the begin marker through the end marker with the asset's; if neither exists, insert the asset's process section (begin marker through end marker) directly after the settings section, before the next heading or at the end of the file. Never touch anything outside the markers. Only one of the two markers present → **stop** and ask; do not guess where the section ends.
+- exists with a settings block → update `version` in the block and append any missing keys (with the answers from step 4, empty when unanswered) at the end of the block, leaving existing keys and their values untouched; then make sure the process section is current: if the `<!-- landmark:process:begin` and `<!-- landmark:process:end -->` markers both exist, replace everything from the begin marker through the end marker with the asset's; if neither exists, insert the asset's process section (begin marker through end marker) directly after the settings section, before the next heading or at the end of the file. Never touch anything outside the markers. Only one of the two markers present → **stop** and ask; do not guess where the section ends.
 
 Fill every key in the settings block from step 4. Write all keys explicitly, including `branching` and `integration_branch`; downstream skills read them literally. The process section is copied verbatim; do not edit or summarize it.
 

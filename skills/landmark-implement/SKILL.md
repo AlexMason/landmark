@@ -16,7 +16,7 @@ Work the plan. Do not redesign it.
    - `implementing` → resume at the first unchecked step.
    - anything else → **stop** and explain what phase the plan is in.
 4. Resolve the workspace. `<branch>` is the plan's feature branch; `<path>` is `../<repo>.worktrees/<branch with / replaced by ->`, a sibling of the main checkout (`<repo>` is its directory name). `workspace` is from the plan's frontmatter.
-   - `workspace` is empty → **ask** the user, with one question:
+   - `workspace` is empty → use `default_workspace` from the settings block if it is set (say so); otherwise **ask** the user, with one question:
      - **worktree** (recommended): a dedicated Git worktree on `<branch>`; the main checkout stays on `<integration_branch>`. Needs Git 2.5+; a fresh worktree has only tracked files, so untracked dependencies and `.env` may need provisioning.
      - **in-place**: `<branch>` in the main checkout. Nothing to create and untracked files are already there, but the main checkout stays off `<integration_branch>` until the work is merged.
 
@@ -24,10 +24,10 @@ Work the plan. Do not redesign it.
    - Any value other than `worktree` or `in-place` → **stop**: say the value is not a Landmark workspace and ask the user to pick one of the two; record the answer as above.
    - `workspace: worktree`:
      - `git worktree list --porcelain` already lists `<branch>` → use that worktree.
-     - Otherwise: if `<branch>` does not exist locally, `git fetch` and try again; if still missing, **stop**. If the main checkout (first entry of `git worktree list`) has `<branch>` checked out, **stop** and ask when it has uncommitted changes; otherwise `git checkout <integration_branch>` there, because a branch can be checked out in only one place. Then `git worktree add <path> <branch>`.
+     - Otherwise: if `<branch>` does not exist locally, `git fetch` and try again; if still missing, **stop**. If the main checkout (first entry of `git worktree list`) has `<branch>` checked out, **stop** and ask when it has uncommitted changes; otherwise `git checkout <integration_branch>` there, because a branch can be checked out in only one place. Then `git worktree add <path> <branch>`, and run `worktree_setup` in it when the settings block sets one (a failure is a **stop**).
      - If `git worktree` is unavailable (Git older than 2.5), **stop**; the documented alternative is `in-place`, which the user must choose.
    - `workspace: in-place`: the workspace is the main checkout. If `git worktree list --porcelain` shows `<branch>` checked out in a linked worktree, **stop** and ask: the plan says in-place but a worktree exists. If the main checkout is not on `<branch>`: **stop** and ask when it has uncommitted changes; if `<branch>` does not exist locally, `git fetch` and try again, and if still missing **stop**; otherwise `git checkout <branch>`.
-5. Do all remaining work in the workspace: run every command with it as the working directory (for `worktree`, never in the main checkout). If it has uncommitted changes, **stop** and ask. If tests or `dev_environment` fail in a fresh worktree because untracked files (dependencies, `.env`) are missing, **stop** and ask how to provision them; `in-place` avoids this.
+5. Do all remaining work in the workspace: run every command with it as the working directory (for `worktree`, never in the main checkout). If it has uncommitted changes, **stop** and ask. If tests or `dev_environment` fail in a fresh worktree because untracked files (dependencies, `.env`) are missing, **stop** and ask how to provision them; `in-place` avoids this. When `worktree_setup` is empty and the user's answer is a command, offer once to record it as `worktree_setup`; only on an explicit yes, edit the settings block in `AGENTS.md` on `<integration_branch>` in the main checkout and commit `chore: set worktree_setup in Landmark settings` there (push if it has an upstream). Never change a settings key unasked.
 
 ## Rule
 

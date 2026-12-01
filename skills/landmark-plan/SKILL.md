@@ -31,7 +31,7 @@ git pull --ff-only          # only if the branch has an upstream; no-remote repo
 
 `<branch>` is `<type>/<n>-<slug>`: `<type>` from the issue, `<slug>` a short kebab-case title. `<path>` is `../<repo>.worktrees/<branch with / replaced by ->`, a sibling of the main checkout (`<repo>` is its directory name).
 
-Ask where the work happens, with one question:
+Ask where the work happens, with one question, unless the settings block sets `default_workspace`: then use it without asking and state that it is the repo default (a missing key counts as empty).
 
 - **worktree** (recommended): a dedicated Git worktree on `<branch>`; the main checkout stays on `<integration_branch>`, so other work can go on there. A fresh worktree has only tracked files, so untracked dependencies and `.env` may need provisioning.
 - **in-place**: `<branch>` checked out in the main checkout. Nothing to create, but the main checkout stays off `<integration_branch>` until the work is merged.
@@ -47,7 +47,11 @@ If `git worktree` is unavailable (Git older than 2.5), **stop**; the documented 
 
 If `<branch>` already exists: when it has a worktree (`git worktree list --porcelain`), that worktree is the workspace; otherwise create a worktree for it (`worktree`) or check it out (`in-place`), and pull if it has an upstream.
 
+For a worktree this step created, run `worktree_setup` in it when the settings block sets one; a failure is a **stop**.
+
 Do the rest of this phase in the workspace: read, write, and commit there. Record the answer as `workspace:` when the plan is written (step 5).
+
+When the user says the workspace choice is standing, or the last three plans in `docs/plans/` record the same `workspace` as this answer, offer once to set `default_workspace` to it. Only on an explicit yes, edit the settings block in `AGENTS.md` on `<integration_branch>` in the main checkout (where it is already checked out for a worktree; otherwise stash if dirty, check it out, and return afterwards), commit `chore: set default_workspace in Landmark settings`, and push if it has an upstream. Never change a settings key unasked.
 
 ### 2. Research pass 1 — the codebase as it is
 
