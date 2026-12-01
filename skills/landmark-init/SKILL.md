@@ -49,6 +49,7 @@ If `AGENTS.md` already has a `## Landmark settings` block, read it; those values
 6. **Repo defaults** — optional; each empty value means the question is asked per unit of work. `default_mode` (`interactive` | `automated`), `default_workspace` (`worktree` | `in-place`), and `default_manual_review` (`local` when `dev_environment` is set; `deployed`, meaning the user tests after the merge and plan approval also approves the merge, for automated mode; or `none`).
 7. **`worktree_setup`** — optional command run in every new worktree to provision untracked files (dependencies, `.env`). Suggest one from the lockfile you see (`npm ci`, `pnpm install --frozen-lockfile`, `bun install --frozen-lockfile`, …); never invent one without a lockfile or manifest to base it on.
 8. **`ship`** — `pr` (default: filing opens the PR and it waits for the user) or `merge` (the user's review sign-off also merges the PR and cleans up the worktree and branches). And **`post_merge`** — optional command run after Landmark merges into the integration branch, e.g. one that waits for the deploy pipeline and prints the published artifact.
+9. **`version_command`** — gitflow only, optional: the command `landmark-release` runs to bump the version, with `{version}` in it (e.g. `npm version {version} --no-git-tag-version`). Suggest one from the manifest you see; empty means the release edits the version files directly.
 
 Derive the rest:
 

@@ -95,6 +95,7 @@ landmark:
   worktree_setup: ""            # run in every new worktree, e.g. "npm ci"; empty = none
   ship: ""                      # pr | merge; empty = pr: merge only when asked. merge: sign-off ships (3.5.5)
   post_merge: ""                # run after Landmark merges into the integration branch; output reported
+  version_command: ""           # gitflow releases: bumps the version, e.g. "npm version {version} --no-git-tag-version"
 ```
 
 **Missing keys.** A key absent from the block (a block written by an older version) reads as empty. Skills never stop because an optional key is absent.
@@ -125,7 +126,7 @@ Landmark owns everything between the markers. Re-running init replaces it, so pr
 
 ### Committing to the integration branch from elsewhere
 
-Three kinds of edit go directly to the integration branch rather than through a PR: the `landmark-init` bootstrap, settings amendments, and `docs/ISSUES.md` edits. They are configuration and tracker state, not feature work. Run the procedure in the main checkout, never inside a linked worktree (the integration branch is normally checked out in the main checkout, and a branch cannot be checked out twice). The procedure, used whenever the main checkout is not already on the integration branch:
+Four kinds of edit go directly to the integration branch rather than through a PR: the `landmark-init` bootstrap, settings amendments, `docs/ISSUES.md` edits, and the version bump of a release (3.6). They are configuration, tracker, and release state, not feature work. Run the procedure in the main checkout, never inside a linked worktree (the integration branch is normally checked out in the main checkout, and a branch cannot be checked out twice). The procedure, used whenever the main checkout is not already on the integration branch:
 
 ```
 git stash --include-untracked        # only if the working tree is dirty
@@ -278,7 +279,22 @@ Next ID: 3
 4. Set `status: filed` in the plan **before** the PR or merge, so the final state travels with the branch.
    - **`issue_tracker: github`:** set `pr: ""` for now, commit, push, `gh pr create --base <integration_branch>` with a body built from the plan (goal, decisions, testing, review summary) and `Closes #<n>`. Then write the PR URL into `pr:`, commit, push. Link it.
    - **`issue_tracker: file`:** set `pr: local`, commit. The "PR" is a chat message: summary, commit list, diff stat, test results. Wait for the user to accept, unless this filing ships (step 5), which is the acceptance. On accept, in the main checkout, merge into the integration branch using `merge_strategy`, mark the issue `done` under Closed in `docs/ISSUES.md`, commit, and push if there is an upstream.
-5. **Ship.** Filing ships when the user asks for the merge ("file and merge", "merge the PR"; a plan already `filed` with a PR resumes here), when `ship: merge` is set and the user signed off the review, or when the plan has `manual_review: deployed` (sign-off and merge approval given at plan approval). Otherwise the PR waits for the user. Shipping: stop the dev environment and anything else started only for this unit (section 1); leave the workspace (remove the worktree, stopping if it has uncommitted changes, or return the main checkout to the integration branch); `github`: wait for the PR's checks (`gh pr checks --watch`; a failing check is a stop), then `gh pr merge --<merge_strategy> --delete-branch` from the main checkout, never bypassing branch protection; then, for any merge Landmark performed (including the local one above), clean up without asking: delete the local branch (`-D`, which a squash merge requires), delete the remote branch if it remains, prune remote-tracking refs, and sync the integration branch in the main checkout. Finally run `post_merge` if set and report its output; its failure does not undo the merge. With `deployed`, the report is the full automated-mode hand-over (3.4.6) plus the manual-test steps for the deployed environment. Help create the integration → production PR only if the user asks; never open it unprompted.
+5. **Ship.** Filing ships when the user asks for the merge ("file and merge", "merge the PR"; a plan already `filed` with a PR resumes here), when `ship: merge` is set and the user signed off the review, or when the plan has `manual_review: deployed` (sign-off and merge approval given at plan approval). Otherwise the PR waits for the user. Shipping: stop the dev environment and anything else started only for this unit (section 1); leave the workspace (remove the worktree, stopping if it has uncommitted changes, or return the main checkout to the integration branch); `github`: wait for the PR's checks (`gh pr checks --watch`; a failing check is a stop), then `gh pr merge --<merge_strategy> --delete-branch` from the main checkout, never bypassing branch protection; then, for any merge Landmark performed (including the local one above), clean up without asking: delete the local branch (`-D`, which a squash merge requires), delete the remote branch if it remains, prune remote-tracking refs, and sync the integration branch in the main checkout. Finally run `post_merge` if set and report its output; its failure does not undo the merge. With `deployed`, the report is the full automated-mode hand-over (3.4.6) plus the manual-test steps for the deployed environment. The integration → production merge is never part of filing; it is a release (3.6), started only by the user.
+
+### 3.6 Release
+
+**Purpose:** promote the integration branch to production under `branching: gitflow`. Under `trunk` there is nothing to promote (every merge is already on production), and the release phase stops and says so.
+
+The user starts it; it never runs on an agent's initiative, and no unit of work chains into it.
+
+1. Work in the main checkout, clean; sync both branches. The integration branch must be ahead of production; otherwise stop.
+2. Draft: the last release tag on production and its format; notes from the commits since then, grouped by type, one line per issue, breaking changes first (`BREAKING CHANGE:` footers, `!` types, plan Decisions that changed a public interface); a proposed semantic version; `test_command` on the integration branch (a failure stops); units in flight, listed as not included.
+3. The user confirms or edits the version and notes, and says whether to merge once checks pass. Nothing is written before that answer.
+4. Bump the version on the integration branch (`version_command` with `{version}` filled in, or the version files edited directly; the agent offers to record the command as a settings amendment), commit `chore: release <tag>`, push (the integration-branch procedure, section 1).
+5. `github`: open the integration → production PR with the notes, or update the open one. `file`: present the release message instead.
+6. Merge only on the user's yes: after the PR's checks pass, with a merge commit whatever `merge_strategy` says (squash or rebase would leave the integration history outside production), never deleting either branch, never bypassing protection. `file`: `git merge --no-ff` in the main checkout.
+7. Tag the merge commit in the existing format, unless a release workflow already did; ask before creating it; never move a tag.
+8. Sync production back into the integration branch (fast-forward when possible, else a merge commit; conflicts stop), push, and report: PR, merge commit, tag, workflow runs started on production, sync result, units not included.
 
 ## 4. Capability requirements by phase
 
@@ -290,5 +306,6 @@ Next ID: 3
 | implement | `git` (worktrees only for `workspace: worktree`) | `test_command` (else the plan's stated check); `dev_environment` |
 | review    | `git` (worktrees only for `workspace: worktree`) | sub-agents (else alternatives in 3.4.2)                        |
 | file      | `git`; `gh` if `issue_tracker: github`        | `test_command` (else the plan's stated check; else user confirms); `coverage_command` |
+| release   | `git`; `gh` if `issue_tracker: github`; `branching: gitflow` | `version_command` (else edit version files); `test_command` |
 
 Anything required and missing is a stop. Anything optional and missing uses its fallback and says so.

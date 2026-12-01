@@ -39,6 +39,7 @@ Sets up `main` + `dev`, `docs/plans/`, and an `AGENTS.md` with a Landmark settin
 /landmark-review     fresh-context reviewers, three lenses
 /landmark-file       tests, PR against dev; "file and merge" ships it
 /landmark-status     where am I?
+/landmark-release    gitflow: release dev to main (notes, version, PR, tag)
 ```
 
 Each skill ends by offering the next one. Each one can also be run on its own.
@@ -83,6 +84,10 @@ At the hand-over, "lgtm, file and merge" is one instruction: it signs off the re
 
 When you explicitly tell the agent to commit a change straight to a branch ("commit it straight to main"), it does, without a confirmation question: it says what is skipped (issue, plan, review, PR), runs your tests, commits only that change with a `Landmark: quick lane (user override)` trailer, and pushes only if you asked. The agent never takes the quick lane on its own. Any other change request with no issue starts `/landmark-issue` immediately, with the issue drafted from what you said.
 
+### Releasing (gitflow)
+
+`/landmark-release` promotes `dev` to `main`: it drafts release notes from the commits since the last tag (breaking changes first), proposes a version, and waits for you to confirm both. It then bumps the version (`version_command`, or the version files), opens the `dev` → `main` PR, merges it with a merge commit only on your yes, tags it unless your release workflow already did, and merges `main` back into `dev`.
+
 The full specification is in [docs/process.md](docs/process.md).
 
 ## Ground rules
@@ -120,6 +125,7 @@ skills/
   landmark-review/     fresh-context review (+ lens prompts)
   landmark-file/       tests → PR
   landmark-status/     read plan frontmatter, report state
+  landmark-release/    gitflow release: notes, version, dev → main, tag
 docs/
   process.md           the canonical specification
 scripts/

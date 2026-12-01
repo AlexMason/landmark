@@ -36,6 +36,7 @@ If no plans are found, say so. If `docs/reviews/` contains files, mention them: 
 - Leftovers: worktrees under `../<repo>.worktrees/` and local work branches whose plan is **done** or `abandoned`; list them as safe to remove.
 - Uncommitted changes (`git status --porcelain`), yes/no.
 - Whether the current branch is behind the integration branch (`git rev-list --count HEAD..<integration_branch>`; `git fetch` first only if a remote exists).
+- Under `branching: gitflow`: how many commits `<integration_branch>` is ahead of `<default_branch>` (unreleased work; the next step for it is `landmark-release`, when the user wants a release).
 
 ### 4. Issues without plans
 

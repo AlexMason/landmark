@@ -4,7 +4,7 @@ This file is written for the agent doing the install. If you are a human, you ca
 
 ## What you are installing
 
-Seven skills in the [Agent Skills](https://agentskills.io) format, found under `skills/`. Each skill is a directory containing a `SKILL.md` plus any templates or references it needs. Skills are self-contained; they do not reference each other's files.
+Eight skills in the [Agent Skills](https://agentskills.io) format, found under `skills/`. Each skill is a directory containing a `SKILL.md` plus any templates or references it needs. Skills are self-contained; they do not reference each other's files.
 
 Installation is **user-level** (global to the harness), not per-project. A project gets only an `AGENTS.md` and a `docs/` folder, which `landmark-init` creates later.
 
@@ -46,7 +46,7 @@ Give the agent `docs/process.md` as a context or rules file. It is the full proc
 
 ## Step 3: Verify
 
-Start (or restart) the harness so it rescans skills, then confirm the seven `landmark-*` skills are discoverable. In most harnesses, typing `/landmark-status` in any directory is enough; it should load and report that no plans were found.
+Start (or restart) the harness so it rescans skills, then confirm the eight `landmark-*` skills are discoverable. In most harnesses, typing `/landmark-status` in any directory is enough; it should load and report that no plans were found.
 
 ## Step 4: Initialize a repository
 

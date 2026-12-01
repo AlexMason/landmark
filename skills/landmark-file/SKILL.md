@@ -99,5 +99,5 @@ Tell the user: PR link (or merge result), the merge commit when shipped, test an
 
 With `manual_review: deployed`, this is the run's hand-over, so it is the full report as well: minor deviations from the plan first (from **Implementation notes**), then what changed (by plan step), review findings fixed (with commits), deferred `nit`s and unrelated findings (offer `landmark-issue` for the ones worth opening), and the manual-test steps from the plan's **Testing** section, written for the deployed environment. Problems the user then finds are new work: `landmark-issue`, or the quick lane if they say so.
 
-Help create the `<integration_branch>` → `<default_branch>` PR **only if the user asks**. Never open it on your own initiative; that merge is a human decision.
+Never open the `<integration_branch>` → `<default_branch>` PR here; that merge is a human decision and belongs to `landmark-release`, which the user starts.
 
