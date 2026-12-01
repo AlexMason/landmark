@@ -81,7 +81,7 @@ In both modes, record everything — findings, fixes, issues opened or deferred,
 
 **`deployed`:** there is no hand-over here; the user gave the sign-off and merge approval when they approved the plan. Do not start `dev_environment`. Add `Sign-off: given at plan approval (manual_review: deployed)` under the plan's **Review** section, set `status: reviewed`, commit `docs: #<n> reviewed`, and continue straight into `landmark-file`, which ships (invoke it if the harness lets skills call skills; otherwise **stop** and tell the user that running `landmark-file` is the one step left). The full report below is given by `landmark-file` after the merge. Skip step 7.
 
-**`local` and `none`: bring the branch up to date first**, so the user tests what will be merged. `git fetch` if a remote exists; if `<integration_branch>` (`origin/<integration_branch>` with a remote) is not an ancestor of the work branch, `git rebase` onto it (`merge_strategy: squash | rebase`) or `git merge` it (`merge`). Conflicts are a **stop**, in automated mode too: show them, propose resolutions, get agreement, resolve. After any change, re-run `test_command` (or the plan's stated check); a failure is a related finding. Record the update (incoming commits, conflict resolutions) under the plan's **Review** section and commit.
+**`local` and `none`: bring the branch up to date first**, so the user tests what will be merged. `git fetch` if a remote exists; if `<integration_branch>` (`origin/<integration_branch>` with a remote) is not an ancestor of the work branch, `git rebase` onto it (`merge_strategy: squash | rebase`) or `git merge` it (`merge`). Conflicts are a **stop**, in automated mode too: show them, propose resolutions, get agreement, resolve. After any change, re-run `test_command` (or the plan's stated check); a failure is a related finding. Record the update (incoming commits, conflict resolutions) under the plan's **Review** section, then add `Hand-over at: <short SHA of the work branch tip>` there, and commit.
 
 **`local`:**
 
@@ -103,4 +103,14 @@ Then **wait**. Do not proceed to filing until the user says the manual review is
 
 On the user's confirmation: set `status: reviewed`, commit `docs: #<n> reviewed`. A request to file or ship at this point ("lgtm", "file it", "file and merge") **is** the sign-off: record it as such and continue straight into `landmark-file` in the same turn, passing on whether the user asked for the merge (invoke it if the harness lets skills call skills; otherwise tell the user `landmark-file` is the one step left). A plain confirmation without such a request: offer "File it with `landmark-file`?"; when the settings block sets `ship: merge`, say that filing will also merge and clean up.
 
-If the user finds problems during manual review, treat them as related findings: fix, commit, return to step 6.
+### Manual-review feedback
+
+While the user is testing, they may report a problem or ask for a change. Sort each item before touching code:
+
+- **Within the plan's scope** (a bug in what the plan delivers, or a small change to how it behaves, within the Goal and not against a Decision or Non-goal): fix it on the branch, one commit per item, `fix: <summary> (#<n> manual review)`. A change to behavior the plan describes also gets a dated entry under **Implementation notes**; the user's request is the agreement. Re-run `test_command` (or the plan's stated check), restart the dev environment as in step 6 (full restart), and re-present only what changed and how to check it. Record each item and its commit under the plan's **Review** section, as *manual review*.
+- **Against a Decision or Non-goal, or a new capability:** this is a plan amendment. Say which Decision or Non-goal it touches, propose the amendment, and continue only on the user's yes (update the plan's affected sections and **Implementation notes**, commit `docs: amend plan for #<n> — <reason>`), then fix as above.
+- **Outside this unit of work** (a different feature, a pre-existing bug): do not fold it in. Offer `landmark-issue` for it, and keep going with this one.
+
+Do not re-run the three reviewers for these fixes unless the user asks, or a fix is not small and local: it changes a public interface or data shape, touches authentication, authorization, input handling, or data deletion, or spans several modules. Then re-run them on the fixes only: `{base}` is the `Hand-over at:` commit recorded in the **Review** section and `{diff_range}` is `<that commit>..<branch>`. Reconcile and act as in steps 4–5, then update `Hand-over at:` to the new tip.
+
+Then return to the hand-over (step 6) and **wait** again.
