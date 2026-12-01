@@ -26,6 +26,8 @@ landmark:
   default_manual_review: ""     # true | false; empty = ask per unit of work
   default_workspace: ""         # worktree | in-place; empty = ask per unit of work
   worktree_setup: ""            # run in every new worktree, e.g. "npm ci"; empty = none
+  ship: ""                      # pr | merge; empty = pr: merge only when asked. merge: sign-off ships
+  post_merge: ""                # run after Landmark merges into the integration branch; output reported
 ```
 
 <!-- landmark:process:begin — managed by landmark-init; re-running it replaces everything up to the end marker. Put project instructions above the Landmark sections. -->
@@ -43,14 +45,14 @@ This repository follows the Landmark process (https://github.com/alexmason/landm
 | Plan `draft`                             | Present it; the user approves in `landmark-plan`            |
 | Plan `approved` / `implementing`         | `landmark-implement`                                        |
 | Plan `implemented` / `in-review`         | `landmark-review`                                           |
-| Plan `reviewed`                          | `landmark-file`                                             |
-| Plan `filed`                             | Merge the PR if the user asks; then clean up                |
+| Plan `reviewed`                          | `landmark-file` (ships when asked or with `ship: merge`)    |
+| Plan `filed`                             | Merge the PR with `landmark-file` if the user asks          |
 
 Rules that hold in every harness:
 
 - **No code without an approved plan.** If the user asks for a change that has no issue, start `landmark-issue` right away with the issue drafted from the request; do not stop to name the phase and offer it, and do not start coding. Never skip or reorder phases. A plan `status` that does not match the phase you are about to run is a stop-and-ask.
 - **Quick lane, on explicit instruction only.** When the user explicitly tells you to commit a change directly to a branch, outside the process ("commit it straight to main"), do it without a confirmation question: say in one sentence what is skipped (issue, plan, review, PR), run `test_command` (stop on failure), commit only that change with the body trailer `Landmark: quick lane (user override)`, and push only if the user asked. Never choose the quick lane yourself, and never carry one override over to later changes.
-- **Humans gate the transitions:** plan approval, review sign-off, and the integration → production merge. Never approve, sign off, or merge to production on the user's behalf.
+- **Humans gate the transitions:** plan approval, review sign-off, and the integration → production merge. Never approve or sign off on the user's behalf. Merge a PR only when the user asks, or on their review sign-off when the settings block sets `ship: merge` (a request to file or ship at the manual-review hand-over is the sign-off). Shipping waits for the PR's checks, never bypasses branch protection, then removes the worktree and deletes the feature branch locally and remotely without asking.
 - **Modes.** Each plan records `mode: interactive | automated`, `manual_review: true | false`, and `workspace: worktree | in-place`. The settings block's `default_mode`, `default_manual_review`, and `default_workspace` answer those questions without asking when set; say which default you applied. In automated mode, plan approval starts an unattended run of implement → review → fixes for related findings; the user is next involved at the manual-review hand-over or at a stop condition. Automated mode never approves, signs off, files, or merges, and every stop-and-ask below still applies. With `manual_review: false`, never start `dev_environment` for that work.
 - **Settings change only with the user's yes.** Run `worktree_setup` in every worktree you create. Propose a settings key (one at a time, at most once per unit of work) only when the user states a standing preference or the last three plans answered the same way; commit it to the integration branch only on an explicit yes.
 - **Branches and workspaces.** Work on a `<type>/<n>-<slug>` branch off the integration branch; PRs target the integration branch. The plan's `workspace` says where: `worktree` (recommended) is a dedicated worktree at `../<repo>.worktrees/<type>-<n>-<slug>` and the main checkout stays on the integration branch; `in-place` is the main checkout with the feature branch checked out. `landmark-plan` asks when it creates the branch; plan, implement, review, and file in that workspace.

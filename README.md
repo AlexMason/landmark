@@ -37,7 +37,7 @@ Sets up `main` + `dev`, `docs/plans/`, and an `AGENTS.md` with a Landmark settin
 /landmark-plan       research, interview, decide, write the plan
 /landmark-implement  work the plan, one commit per step
 /landmark-review     fresh-context reviewers, three lenses
-/landmark-file       tests, PR against dev
+/landmark-file       tests, PR against dev; "file and merge" ships it
 /landmark-status     where am I?
 ```
 
@@ -70,6 +70,10 @@ State lives in the plan file's frontmatter, so any agent in any harness can pick
 `/landmark-issue` asks two workflow questions: **interactive or automated**, and whether the agent should **bring up a dev server for manual review**. `/landmark-plan` asks where the work happens when it creates the branch: a dedicated worktree, or in place in the main checkout. Answer the same way every time? Set `default_mode`, `default_manual_review`, and `default_workspace` in the settings block and those questions are skipped (the agent says which default it applied). `worktree_setup` (e.g. `npm ci`) runs in every new worktree. The agent offers to set a default when you show a standing preference, and only writes it when you say yes.
 
 In automated mode, approving the plan is the last routine decision you make. Implementation, the three-lens review, and the fixes for related findings run back to back with no prompts. You come back at the manual-review hand-over, with a report of what changed, what was fixed, and what was deferred, plus a running dev server if you asked for one. You still sign off the review and file the PR yourself, and any stop condition (a missing tool, a plan deviation, a failure the agent cannot fix) still stops the run and asks you. To keep the run unattended, the plan phase settles the review mode before you approve.
+
+### Shipping
+
+At the hand-over, "lgtm, file and merge" is one instruction: it signs off the review, files the PR, waits for its checks, merges it, removes the worktree, deletes the branch locally and remotely, and runs your `post_merge` command if you set one. Set `ship: merge` and your sign-off alone does the same. Without either, the PR waits for you. The integration → production merge stays yours.
 
 ### Quick lane
 

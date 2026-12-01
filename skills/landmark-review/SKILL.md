@@ -91,6 +91,6 @@ Then **wait**. Do not proceed to filing until the user says the manual review is
 
 ### 7. Sign off
 
-On the user's confirmation: set `status: reviewed`, commit `docs: #<n> reviewed`, and offer: "File it with `landmark-file`?"
+On the user's confirmation: set `status: reviewed`, commit `docs: #<n> reviewed`. A request to file or ship at this point ("lgtm", "file it", "file and merge") **is** the sign-off: record it as such and continue straight into `landmark-file` in the same turn, passing on whether the user asked for the merge (invoke it if the harness lets skills call skills; otherwise tell the user `landmark-file` is the one step left). A plain confirmation without such a request: offer "File it with `landmark-file`?"; when the settings block sets `ship: merge`, say that filing will also merge and clean up.
 
 If the user finds problems during manual review, treat them as related findings: fix, commit, return to step 6.

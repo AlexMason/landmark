@@ -1,17 +1,17 @@
 ---
 name: landmark-file
-description: Run tests and coverage, bring the branch up to date, and open the PR against the integration branch (or present a local "PR" for acceptance and merge it when there is no GitHub tracker). Never merges integration into production. Use when the user says "file it", "open the PR", "ship it", or a plan has status reviewed.
+description: Run tests and coverage, bring the branch up to date, and open the PR against the integration branch (or present a local "PR" for acceptance and merge it when there is no GitHub tracker). Ships when asked or when the repo sets ship: merge — waits for checks, merges, deletes the worktree and branches, runs post_merge. Never merges integration into production. Use when the user says "file it", "file and merge", "open the PR", "ship it", "merge the PR", or a plan has status reviewed.
 ---
 
 # landmark-file
 
-Prove it, then open the PR. Merging integration into production is never this skill's job.
+Prove it, open the PR, and, when shipping, merge it and clean up. Merging integration into production is never this skill's job.
 
 ## Preconditions
 
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`. Note `issue_tracker`, `integration_branch`, `default_branch`, `merge_strategy`.
 2. Locate the plan (named, or the single plan with `status: reviewed`; ask if several; **stop** if none).
-3. Validate `status`: `reviewed` → proceed. Anything else → **stop** and explain. The user may override ("file it anyway"); if so, add `Filed without review sign-off at user's request` under the plan's **Review** section before continuing.
+3. Validate `status`: `reviewed` → proceed. `filed` with a PR URL in `pr:` and the user asking to merge → go straight to step 4. Anything else → **stop** and explain. The user may override ("file it anyway"); if so, add `Filed without review sign-off at user's request` under the plan's **Review** section before continuing.
 4. Enter the workspace named by the plan's `workspace:` field; `<branch>` below means the plan's `branch`. `worktree` → find the branch's worktree with `git worktree list --porcelain`; if there is none, create it at `../<repo>.worktrees/<branch with / replaced by ->` with `git worktree add` (`<repo>` is the main checkout's directory name; if the main checkout has the branch checked out, **stop** and ask when it is dirty, otherwise `git checkout <integration_branch>` there first), then run `worktree_setup` in it when the settings block sets one (a failure is a **stop**). `in-place` → the main checkout (first entry of `git worktree list`); if it is not on the branch, **stop** and ask when it is dirty, otherwise `git checkout <branch>`. `workspace` empty → **stop**: the plan was never implemented through `landmark-implement`; suggest it. Any other value → **stop** and ask the user to pick `worktree` or `in-place`. Run every command from the workspace. If it has uncommitted changes, **stop** and ask.
 
 ## Rule
@@ -76,16 +76,23 @@ If `gh` fails (missing, unauthenticated, no permission), **stop** and offer: fix
 **`issue_tracker: file`**
 
 1. Set `status: filed` and `pr: local`. Commit `docs: #<n> filed`.
-2. The "PR" is a message to the user: the title, the body above, `git log <integration_branch>..<branch> --oneline`, `git diff <integration_branch>...<branch> --stat`, and the test results. Ask: **accept** or **changes requested**.
-3. On **accept**, in the main checkout (first entry of `git worktree list`): `git checkout <integration_branch>`; merge per `merge_strategy` (`git merge --squash <branch>` + commit with the PR title | `git merge --no-ff <branch>` | `git rebase` already done → `git merge --ff-only <branch>`). Then move the issue from **Open** to **Closed** in `docs/ISSUES.md` with `Status: done`; commit `docs: close issue #<n>`. Push only if the branch has an upstream.
+2. The "PR" is a message to the user: the title, the body above, `git log <integration_branch>..<branch> --oneline`, `git diff <integration_branch>...<branch> --stat`, and the test results. If this invocation is shipping (step 4), the user has already accepted: show the message and continue to 3. Otherwise ask: **accept** or **changes requested**.
+3. On **accept**, in the main checkout (first entry of `git worktree list`): leave the workspace first (step 4.1), `git checkout <integration_branch>`; merge per `merge_strategy` (`git merge --squash <branch>` + commit with the PR title | `git merge --no-ff <branch>` | `git rebase` already done → `git merge --ff-only <branch>`). Then move the issue from **Open** to **Closed** in `docs/ISSUES.md` with `Status: done`; commit `docs: close issue #<n>`. Push only if the branch has an upstream. Continue at step 4.4.
 4. On **changes requested**: set `status` back to `implemented` or `in-review` as appropriate, commit, and hand off to `landmark-implement` or `landmark-review`.
 
-### 4. Report and stop
+### 4. Ship: merge and clean up
 
-Tell the user: PR link (or merge result), test and coverage results, anything skipped and why.
+This invocation **ships** when the user asked for the merge ("file and merge", "ship it"), or when the settings block sets `ship: merge` and the user signed off the review (a missing key counts as empty, which means `pr`). Otherwise skip to step 5; the PR waits for the user, and asking later to merge it runs this step. An accepted local "PR" (`file` tracker) has already merged in step 3 and continues at 4.4.
 
-Then:
+1. Leave the branch's workspace: `worktree` → `git worktree remove <path>` (**stop** and ask if it has uncommitted changes; the branch is already pushed or merged locally); `in-place` → `git checkout <integration_branch>` in the main checkout. Work from the main checkout from here on.
+2. `github`: wait for the PR's checks: `gh pr checks <pr> --watch`. No checks configured → continue. A failing check is a **stop**: show it; the fix goes on the branch (re-create the worktree), and shipping resumes from here.
+3. `github`: `gh pr merge <pr> --<merge_strategy> --delete-branch`. If GitHub refuses because mergeability is still being computed, wait briefly and retry once. Any other refusal (branch protection, a required review) is a **stop**: show the error. Never bypass protection (`--admin`).
+4. Clean up, without asking; the merge has landed, so nothing is lost: delete the local branch if it still exists (`git branch -D <branch>`, which a squash merge requires), delete the remote branch if it still exists (`git push origin --delete <branch>`), `git fetch --prune` if a remote exists, and sync the main checkout's `<integration_branch>` (`git pull --ff-only` only if it has an upstream).
+5. If the settings block sets `post_merge`, run it from the main checkout and include its output in the report. A failure is reported plainly; the merge stands.
 
-- Merge a GitHub PR **only if the user asks**. First leave the branch's workspace: `worktree` → remove the worktree (`git worktree remove <path>`; **stop** and ask if it has uncommitted changes; the branch is already pushed); `in-place` → `git checkout <integration_branch>` in the main checkout (a checked-out branch cannot be deleted). Then run `gh pr merge --<merge_strategy> --delete-branch` from the main checkout.
-- Help create the `<integration_branch>` → `<default_branch>` PR **only if the user asks**. Never open it on your own initiative; that merge is a human decision.
-- After any merge, clean up the workspace if it still exists: `worktree` → `git worktree remove <path>` (**stop** and ask if it has uncommitted changes); `in-place` → return the main checkout to `<integration_branch>`. Then offer to delete the local feature branch.
+### 5. Report
+
+Tell the user: PR link (or merge result), the merge commit when shipped, test and coverage results, check results, `post_merge` output, what was cleaned up, and anything skipped and why.
+
+Help create the `<integration_branch>` → `<default_branch>` PR **only if the user asks**. Never open it on your own initiative; that merge is a human decision.
+

@@ -9,7 +9,7 @@ This is the canonical specification. The skills under `skills/` are its executab
 3. **Decide in planning.** Big decisions are not left to be discovered during implementation. When implementation reveals the plan is wrong, the plan is amended before the code continues.
 4. **Stop, don't improvise.** When a required tool is missing, or a step cannot be done as written, the agent stops, says exactly what is missing, and offers the documented alternative if one exists. The agent does not find its own workaround without the user's explicit approval.
 5. **State lives in the repo.** Pipeline state is in `docs/plans/*.md` frontmatter and in Git, never in a harness's memory. Any agent in any harness can resume.
-6. **Humans gate the transitions.** Plan approval, review sign-off, and the integration → production merge are human decisions. Automated mode (section 2) removes the routine hand-offs between those gates, not the gates: plan approval starts it, review sign-off ends it, and every stop condition still stops it.
+6. **Humans gate the transitions.** Plan approval, review sign-off, and the integration → production merge are human decisions. A PR is merged into the integration branch only when the user asks, or on their review sign-off when they have set `ship: merge` (section 1); under trunk branching, where the two branches are one, that is also the production merge and follows the same rule. Automated mode (section 2) removes the routine hand-offs between those gates, not the gates: plan approval starts it, review sign-off ends it, and every stop condition still stops it.
 
 Shell commands in this document and in the skills are illustrative POSIX. Where the harness or OS differs, use the equivalent file and Git tools; the *effect* is the specification, not the command text.
 
@@ -92,6 +92,8 @@ landmark:
   default_manual_review: ""     # true | false; empty = ask per unit of work
   default_workspace: ""         # worktree | in-place; empty = ask per unit of work
   worktree_setup: ""            # run in every new worktree, e.g. "npm ci"; empty = none
+  ship: ""                      # pr | merge; empty = pr: merge only when asked. merge: sign-off ships (3.5.5)
+  post_merge: ""                # run after Landmark merges into the integration branch; output reported
 ```
 
 **Missing keys.** A key absent from the block (a block written by an older version) reads as empty. Skills never stop because an optional key is absent.
@@ -240,11 +242,11 @@ Next ID: 3
 
    Record the reconciled list and resolutions in the plan's "Review" section. Delete `docs/reviews/<plan-basename>.md` if it was created.
 6. **Manual review.** If `manual_review: true` and `dev_environment` is set, rebuild and start services. Give the user the manual-test steps and `manual_test_url`. Otherwise give the steps and say the environment is theirs. In automated mode this hand-over is where the human returns: present what changed, the findings fixed (with commits), the deferred nits and unrelated findings, and test results. Wait.
-7. On user sign-off: set `status: reviewed`, commit, offer filing. Problems found in manual review are related findings: fix, commit, return to step 6.
+7. On user sign-off: set `status: reviewed`, commit, offer filing. A request to file or ship at the hand-over ("lgtm, file and merge") is the sign-off: record it and continue straight into filing, carrying whether the user asked for the merge. Problems found in manual review are related findings: fix, commit, return to step 6.
 
 ### 3.5 File
 
-**Purpose:** prove it and open the PR.
+**Purpose:** prove it, open the PR, and, when shipping, merge it and clean up.
 
 1. Require `status: reviewed` (user may override; note the override in the plan). Work in the plan's workspace.
 2. Run `test_command` and `coverage_command`. Any failure is a stop. Empty `test_command` requires the user's explicit confirmation to proceed. Landmark does not enforce a coverage threshold; if the coverage tool itself fails on one, that is a failure like any other.
@@ -252,7 +254,7 @@ Next ID: 3
 4. Set `status: filed` in the plan **before** the PR or merge, so the final state travels with the branch.
    - **`issue_tracker: github`:** set `pr: ""` for now, commit, push, `gh pr create --base <integration_branch>` with a body built from the plan (goal, decisions, testing, review summary) and `Closes #<n>`. Then write the PR URL into `pr:`, commit, push. Link it.
    - **`issue_tracker: file`:** set `pr: local`, commit. The "PR" is a chat message: summary, commit list, diff stat, test results. Wait for the user to accept. On accept, in the main checkout, merge into the integration branch using `merge_strategy`, mark the issue `done` under Closed in `docs/ISSUES.md`, commit, and push if there is an upstream.
-5. Merge a GitHub PR only if the user asks; before `gh pr merge`, remove the branch's worktree (`worktree`) or return the main checkout to the integration branch (`in-place`), and run it from the main checkout. After any merge, including the local one above, remove the worktree if it still exists (`git worktree remove`; stop if it has uncommitted changes) or return the main checkout to the integration branch, then offer to delete the local branch. Help create the integration → production PR only if the user asks; never open it unprompted.
+5. **Ship.** Filing ships when the user asks for the merge ("file and merge", "merge the PR"; a plan already `filed` with a PR resumes here), or when `ship: merge` is set and the user signed off the review. Otherwise the PR waits for the user. Shipping: leave the workspace (remove the worktree, stopping if it has uncommitted changes, or return the main checkout to the integration branch); `github`: wait for the PR's checks (`gh pr checks --watch`; a failing check is a stop), then `gh pr merge --<merge_strategy> --delete-branch` from the main checkout, never bypassing branch protection; then, for any merge Landmark performed (including the local one above), clean up without asking: delete the local branch (`-D`, which a squash merge requires), delete the remote branch if it remains, prune remote-tracking refs, and sync the integration branch in the main checkout. Finally run `post_merge` if set and report its output; its failure does not undo the merge. Help create the integration → production PR only if the user asks; never open it unprompted.
 
 ## 4. Capability requirements by phase
 
