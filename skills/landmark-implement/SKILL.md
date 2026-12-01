@@ -10,7 +10,7 @@ Work the plan. Do not redesign it.
 ## Preconditions
 
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`.
-2. Locate the plan: the one the user named, or the single plan in `docs/plans/` with `status: approved` or `implementing`. If there are several, ask which. If there are none, **stop** and suggest `landmark-plan`.
+2. Locate the plan: the one the user named, or the single plan with `status: approved` or `implementing`. Plans in flight live on their feature branches, so look in `docs/plans/` on `<integration_branch>` and in the plan file each local `feature/`, `fix/`, `chore/`, or `docs/` branch adds (`git diff --name-only <integration_branch>...<branch> -- docs/plans/`, read from the branch tip; the branch copy wins over the integration branch's). If there are several, ask which. If there are none, **stop** and suggest `landmark-plan`.
 3. Validate `status`:
    - `approved` → fresh start.
    - `implementing` → resume at the first unchecked step.
@@ -21,7 +21,8 @@ Work the plan. Do not redesign it.
      - **in-place**: `<branch>` in the main checkout. Nothing to create and untracked files are already there, but the main checkout stays off `<integration_branch>` until the work is merged.
 
      Keep the answer until you are in the workspace, then set `workspace:` in the plan there, so the edit never dirties the main checkout before a worktree exists; it is committed in step 1. `landmark-plan` records the workspace when it creates the branch, so this branch applies only to plans that predate it.
-   - Any value other than `worktree` or `in-place` → **stop**: say the value is not a Landmark workspace and ask the user to pick one of the two; record the answer as above.
+   - `workspace: existing-branch` → **stop**: that value comes from Landmark 0.1 and is no longer supported; its current plan copy is on the plan's `work_branch`. Offer the user two ways on: finish it on that branch through the quick lane (on their explicit instruction), or re-plan the remaining work.
+   - Any other value than `worktree` or `in-place` → **stop**: say the value is not a Landmark workspace and ask the user to pick one of the two; record the answer as above.
    - `workspace: worktree`:
      - `git worktree list --porcelain` already lists `<branch>` → use that worktree.
      - Otherwise: if `<branch>` does not exist locally, `git fetch` and try again; if still missing, **stop**. If the main checkout (first entry of `git worktree list`) has `<branch>` checked out, **stop** and ask when it has uncommitted changes; otherwise `git checkout <integration_branch>` there, because a branch can be checked out in only one place. Then `git worktree add <path> <branch>`, and run `worktree_setup` in it when the settings block sets one (a failure is a **stop**).

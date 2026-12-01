@@ -63,7 +63,7 @@ State lives in the plan file's frontmatter, so any agent in any harness can pick
 | `implementing` | Steps in progress                        | resume implement       |
 | `implemented`  | All steps committed                      | `/landmark-review`     |
 | `in-review`    | Reviewers running or findings unresolved | resume review          |
-| `reviewed`     | Findings resolved, you've tested locally | `/landmark-file`       |
+| `reviewed`     | Findings resolved, you've tested locally (or `deployed`: signed off at plan approval) | `/landmark-file` |
 | `filed`        | PR open (or local merge accepted)        | merge, or wait         |
 
 ### Automated mode

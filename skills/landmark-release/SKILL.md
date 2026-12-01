@@ -13,7 +13,13 @@ Promote `<integration_branch>` to `<default_branch>`. This is the integration �
 2. `branching` must be `gitflow`. Under `trunk` there is nothing to promote: every merge into `<default_branch>` is already a release. **Stop** and say so; if the user wants a tag, they can ask for one explicitly.
 3. Work in the main checkout (first entry of `git worktree list`). If it has uncommitted changes, **stop** and ask the user to commit or stash them.
 4. Sync both branches: `git fetch` if a remote exists; check out `<default_branch>` and then `<integration_branch>`, each with `git pull --ff-only` only if it has an upstream. A pull that cannot fast-forward is a **stop**.
-5. `git log --oneline <default_branch>..<integration_branch>`. Empty → **stop**: there is nothing to release.
+5. **Resume a release in progress** before starting a new one. Check, in order:
+   - `github`: an open PR from `<integration_branch>` into `<default_branch>` titled `release: <tag>` (`gh pr list --head <integration_branch> --base <default_branch> --state open`) → the release is past step 4. Take `<tag>` and the notes from that PR and continue at step 5; the merge still needs the user's yes, so ask for it unless this request gave it.
+   - The newest release commit on `<integration_branch>` (`git log -1 --format='%H %s' --grep='^chore: release ' <integration_branch>`; its subject names `<tag>`) is not in `<default_branch>` (`git merge-base --is-ancestor <commit> <default_branch>` fails) → the bump is done but no release PR is open. Draft the notes as in step 1, confirm them as in step 2 (the version is already `<tag>`), and continue at step 4. Do not bump again.
+   - That release commit is already in `<default_branch>`, but `<tag>` does not exist → the release was merged (perhaps in the GitHub UI) without the rest. The merge commit is the first merge on `<default_branch>` after it (`git rev-list --ancestry-path --merges --reverse <commit>..<default_branch> | head -n 1`). Run steps 6 and 7 for it (a declined tag is fine: say so and go on), then continue below.
+   - The newest release `<tag>` exists and `<default_branch>` is not an ancestor of `<integration_branch>` → the sync-back is missing. Run step 7, then continue below.
+
+   Otherwise this is a new release: `git log --oneline <default_branch>..<integration_branch>`. Empty → **stop**: there is nothing to release.
 
 ## Rule
 
@@ -38,10 +44,10 @@ Show the version, the notes, and the check results, and ask the user to confirm 
 On `<integration_branch>` in the main checkout:
 
 - `version_command` set → run it with `{version}` replaced (for example `npm version {version} --no-git-tag-version`).
-- Empty → edit the version in the files named in step 1, and the lockfile if the package manager records the version there. Offer once to record the command that would have done this as `version_command`; only on an explicit yes, add it to the settings block in the same commit.
-- A project with no version file: skip the bump and say so; the tag is the version.
+- Empty → edit the version in the files named in step 1, and the lockfile if the package manager records the version there. Offer once to record the command that would have done this as `version_command`; only on an explicit yes, add it to the settings block and commit that first, on its own: `chore: set version_command in Landmark settings`.
+- A project with no version file: change nothing and commit with `--allow-empty`, so the release is still marked; the tag is the version.
 
-Commit `chore: release <tag>`. Push if `<integration_branch>` has an upstream; a rejected push is a **stop**: show the error.
+Commit `chore: release <tag>`. Push if `<integration_branch>` has an upstream. A rejected push (a protected integration branch) is a **stop**: show the error, and offer the alternatives: move the bump to its own branch (`git branch chore/release-<tag>`, then `git reset --keep @{upstream}` on `<integration_branch>` so the local branch matches the remote again), push that branch and open a PR from it into `<integration_branch>` for the user to merge, then run this skill again (it resumes at step 4); or the user pushes the commit themselves. Never force-push.
 
 ### 4. Open the release PR
 
@@ -59,7 +65,7 @@ Use a notes file outside the repository. If a PR from `<integration_branch>` to 
 
 Without that yes from step 2, **stop** here: report the PR and say the merge is theirs to request.
 
-- `github`: wait for the checks (`gh pr checks <pr> --watch`; a failing check is a **stop**). Then `gh pr merge <pr> --merge`. Always a merge commit, whatever `merge_strategy` says: squashing or rebasing would leave `<integration_branch>`'s history outside `<default_branch>`. Never pass `--delete-branch`. If GitHub refuses because mergeability is still being computed, wait briefly and retry once; any other refusal is a **stop**.
+- `github`: wait for the checks. Right after a push, `gh pr checks <pr>` reports "no checks" both when there is no CI and when CI has not registered yet. If the repository has CI workflows (`.github/workflows/` on `<integration_branch>`, or `gh workflow list` lists any), poll `gh pr checks <pr>` every few seconds until at least one check appears (none after two minutes is a **stop**: say CI did not start and ask), then `gh pr checks <pr> --watch`. With no workflows, continue. A failing check is a **stop**. Then `gh pr merge <pr> --merge`. Always a merge commit, whatever `merge_strategy` says: squashing or rebasing would leave `<integration_branch>`'s history outside `<default_branch>`. Never pass `--delete-branch`. If GitHub refuses because mergeability is still being computed, wait briefly and retry once; any other refusal is a **stop**.
 - `file`: `git checkout <default_branch>`; `git merge --no-ff <integration_branch> -m "release: <tag>"`; push only if it has an upstream (a rejected push is a **stop**).
 
 ### 6. Tag
