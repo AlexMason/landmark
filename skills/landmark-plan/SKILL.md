@@ -96,7 +96,7 @@ docs/plans/YYYYMMDD-<n>-<slug>.md
 Fill every section. Standards:
 
 - **Steps** are the contract with `landmark-implement`. Each is one committable unit that leaves the branch working. Tests come before or alongside the code they cover. Typical range is 3–12 steps; more than that suggests the issue should be split.
-- **Testing** is not optional. If there is no `test_command`, the plan must say how correctness will be checked anyway (and the first step may be to add a test runner).
+- **Testing** is not optional. If there is no `test_command`, the plan must say how correctness will be checked anyway, naming the commands to run (implementation and filing run them in place of `test_command`), and the first step may be to add a test runner.
 - **Risks & open questions** must be empty or each item marked *accepted*.
 - Frontmatter: `issue`, `title`, `type`, `branch`, `status: draft`, `created`, `mode`, `manual_review` (from the issue; `local` | `deployed` | `none`), `workspace` (from step 1: `worktree` | `in-place`), `pr: ""`.
 

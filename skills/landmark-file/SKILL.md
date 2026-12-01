@@ -24,7 +24,7 @@ If a step cannot be completed as written, stop, say what is missing, and offer t
 
 Run, in order, and **stop on any failure**:
 
-1. `test_command`. If it is empty, say so and ask the user to confirm filing without automated tests; proceed only on an explicit yes.
+1. `test_command`. If it is empty, run the check the plan's **Testing** section states instead (the commands it names, e.g. a type check or a test runner the plan added) and say that is what ran. Only when `test_command` is empty **and** the plan states no runnable check, say so and ask the user to confirm filing without automated tests; proceed only on an explicit yes.
 2. `coverage_command`, if set. Report the number. Landmark enforces no threshold of its own; if the coverage tool fails because the project configured one, that is a failure like any other.
 
 Do not fix failures here by weakening tests. Fix the code on the branch (`fix: ... (#<n>)`), re-run, or return to review if the fix is non-trivial.
@@ -91,6 +91,7 @@ This invocation **ships** when the user asked for the merge ("file and merge", "
 3. `github`: `gh pr merge <pr> --<merge_strategy> --delete-branch`. If GitHub refuses because mergeability is still being computed, wait briefly and retry once. Any other refusal (branch protection, a required review) is a **stop**: show the error. Never bypass protection (`--admin`).
 4. Clean up, without asking; the merge has landed, so nothing is lost: delete the local branch if it still exists (`git branch -D <branch>`, which a squash merge requires), delete the remote branch if it still exists (`git push origin --delete <branch>`), `git fetch --prune` if a remote exists, and sync the main checkout's `<integration_branch>` (`git pull --ff-only` only if it has an upstream).
 5. If the settings block sets `post_merge`, run it from the main checkout and include its output in the report. A failure is reported plainly; the merge stands.
+6. If `test_command` is empty and step 1 ran a command from the plan that now works on `<integration_branch>`, offer once, in the report, to set `test_command` to it. Only on an explicit yes, edit the settings block in `AGENTS.md` on `<integration_branch>` in the main checkout, commit `chore: set test_command in Landmark settings`, and push if it has an upstream. Never change a settings key unasked.
 
 ### 5. Report
 

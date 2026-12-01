@@ -269,7 +269,7 @@ Next ID: 3
 **Purpose:** prove it, open the PR, and, when shipping, merge it and clean up.
 
 1. Require `status: reviewed` (user may override; note the override in the plan). Work in the plan's workspace.
-2. Run `test_command` and `coverage_command`. Any failure is a stop. Empty `test_command` requires the user's explicit confirmation to proceed. Landmark does not enforce a coverage threshold; if the coverage tool itself fails on one, that is a failure like any other.
+2. Run `test_command` and `coverage_command`. Any failure is a stop. When `test_command` is empty, run the check the plan's Testing section names instead and say so; only when the plan names no runnable check either does filing need the user's explicit confirmation to proceed. Landmark does not enforce a coverage threshold; if the coverage tool itself fails on one, that is a failure like any other. When `test_command` is empty and a command the plan named works on the integration branch after the merge, the agent offers once to set it as `test_command` (a settings amendment, section 1).
 3. Bring the branch up to date with the integration branch per `merge_strategy`. After the update at the review hand-over (3.4.6) this is usually a no-op. If it changes anything, re-run `test_command` and tell the user which incoming commits their manual review did not cover. Conflicts are a stop-and-ask; after resolving them, re-run `test_command`.
 4. Set `status: filed` in the plan **before** the PR or merge, so the final state travels with the branch.
    - **`issue_tracker: github`:** set `pr: ""` for now, commit, push, `gh pr create --base <integration_branch>` with a body built from the plan (goal, decisions, testing, review summary) and `Closes #<n>`. Then write the PR URL into `pr:`, commit, push. Link it.
@@ -285,6 +285,6 @@ Next ID: 3
 | plan      | `git` (worktrees only for `workspace: worktree`), read access to codebase | sub-agents for research; structured questions |
 | implement | `git` (worktrees only for `workspace: worktree`) | `test_command` (else the plan's stated check); `dev_environment` |
 | review    | `git` (worktrees only for `workspace: worktree`) | sub-agents (else alternatives in 3.4.2)                        |
-| file      | `git`; `gh` if `issue_tracker: github`        | `test_command` (else user confirms); `coverage_command`          |
+| file      | `git`; `gh` if `issue_tracker: github`        | `test_command` (else the plan's stated check; else user confirms); `coverage_command` |
 
 Anything required and missing is a stop. Anything optional and missing uses its fallback and says so.
