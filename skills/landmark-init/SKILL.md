@@ -47,7 +47,7 @@ A GitHub repository is created only on the user's explicit yes, never on your ow
 3. If the chosen account is not the host's active one, ask before running `gh auth switch --hostname <host> --user <account>`: it changes `gh`'s active account for every use on this machine. No → **stop**; offer: switch yourself and re-run init, use the active account, or no repository (`issue_tracker: file`).
 4. Ask, in one batch: **owner** (the account, or one of its organizations from `GH_HOST=<host> gh org list`), **name** (default: the directory name), and **visibility** (`private`, preselected; `public`; `internal`, offered only when the owner is an organization).
 5. Run `GH_HOST=<host> gh repo create <owner>/<name> --<visibility> --source . --remote origin`. Do not pass `--push`: a new repository may have no commits yet; step 6 pushes. A failure (name taken, no permission on the organization, `internal` unavailable) → **stop**: show the output; offer another owner, name, or visibility, or no repository (`issue_tracker: file`).
-6. Run the three checks above against `origin`. They must pass; any failure is the stop above.
+6. Run the three checks above against `origin`. They must pass; any failure is the stop above. Then, on a re-run whose stored `issue_tracker` is `file`, continue with 3c.
 
 #### 3b. The remote's repository cannot be resolved
 
@@ -57,9 +57,13 @@ Several accounts may be logged in, so "not found" can mean the wrong account is 
 - The repository still cannot be resolved with the account the user confirmed → offer to create `<owner>/<repo>` from the remote URL; preselect **no**. Ask only for the visibility (as in 3a step 4) and give the history warning from 3a step 2. Yes → `GH_HOST=<host> gh repo create <owner>/<repo> --<visibility>` (the remote is already set; failures as in 3a step 5), then the three checks.
 - Declined, or the user does not confirm an account → **stop** with the alternatives above: fix it and re-run init, or explicitly choose `issue_tracker: file`.
 
+#### 3c. Migrate open issues (re-run with a stored `file` only)
+
+Only in the run whose 3a created the repository. Follow `references/migrate-issues.md` in this skill's directory: it decides whether the one-time migration of the open `docs/ISSUES.md` issues is offered, offers it, and creates the GitHub issues. Declined, not offered, or abandoned → the stored `file` stands.
+
 ### 4. Determine settings
 
-If `AGENTS.md` already has a `## Landmark settings` block, read it; those values stand and only `version` will change, plus any keys missing from it (an older block). Ask for the missing keys in one batch, using the questions below that apply; an empty answer keeps today's behavior. If `test_command` or `coverage_command` is empty in that block, include it in the batch with the built-in offer from questions 2–3. Otherwise ask the user, in one batch:
+If `AGENTS.md` already has a `## Landmark settings` block, read it; those values stand and only `version` will change, plus any keys missing from it (an older block), plus `issue_tracker`, which becomes `github` after a migration accepted and completed in 3c. Ask for the missing keys in one batch, using the questions below that apply; an empty answer keeps today's behavior. If `test_command` or `coverage_command` is empty in that block, include it in the batch with the built-in offer from questions 2–3. Otherwise ask the user, in one batch:
 
 1. **Branching** — `gitflow` (`main` + `dev`, the default) or `trunk` (one branch)?
 2. **`test_command`** — how to run the test suite. If the project already defines one (a `test` script in `package.json`, a `Makefile` `test` target, …), suggest it. If it has none, offer the runner that ships with the language toolchain the repository already uses, so nothing has to be installed, and preselect it: `node --test` (Node.js), `bun test` (Bun), `deno test` (Deno), `go test ./...` (Go), `cargo test` (Rust), `python -m unittest discover` (Python), `dotnet test` (.NET), or the equivalent built-in for another language. Identify the language from the manifest and source files you see, confirm the toolchain is installed (`<tool> --version`), and run the command once; report the result, and say so plainly when it fails only because there are no tests yet (the first plan can add them). Never offer a runner that needs a new dependency; when the toolchain has no built-in runner, say so and leave the answer empty. The user can accept, change, or clear the suggestion; write it only if they accept.
@@ -86,7 +90,7 @@ Derive the rest:
 
 - no `AGENTS.md` → copy the asset in full;
 - exists without a `## Landmark settings` section → append from that heading to the end of the asset (the settings block and the process section), leaving existing content untouched;
-- exists with a settings block → update `version` in the block and append any missing keys (with the answers from step 4, empty when unanswered) at the end of the block. Leave existing keys and their values untouched, except an empty `test_command` or `coverage_command` whose built-in offer the user accepted in step 4, which takes the accepted value. Then make sure the process section is current: if the `<!-- landmark:process:begin` and `<!-- landmark:process:end -->` markers both exist, replace everything from the begin marker through the end marker with the asset's; if neither exists, insert the asset's process section (begin marker through end marker) directly after the settings section, before the next heading or at the end of the file. Never touch anything outside the markers. Only one of the two markers present → **stop** and ask; do not guess where the section ends.
+- exists with a settings block → update `version` in the block and append any missing keys (with the answers from step 4, empty when unanswered) at the end of the block. Leave existing keys and their values untouched, except an empty `test_command` or `coverage_command` whose built-in offer the user accepted in step 4, which takes the accepted value, and `issue_tracker`, which takes `github` after a completed migration in 3c. Then make sure the process section is current: if the `<!-- landmark:process:begin` and `<!-- landmark:process:end -->` markers both exist, replace everything from the begin marker through the end marker with the asset's; if neither exists, insert the asset's process section (begin marker through end marker) directly after the settings section, before the next heading or at the end of the file. Never touch anything outside the markers. Only one of the two markers present → **stop** and ask; do not guess where the section ends.
 
 Fill every key in the settings block from step 4. Write all keys explicitly, including `branching` and `integration_branch`; downstream skills read them literally. The process section is copied verbatim; do not edit or summarize it.
 
@@ -98,9 +102,10 @@ Fill every key in the settings block from step 4. Write all keys explicitly, inc
 
 1. If the integration branch exists, check it out (sync it first: `git pull --ff-only` only if it has an upstream). Otherwise stay on `default_branch`.
 2. Commit the bootstrap: `chore: initialize Landmark <version>`. On a brand-new repo this is the first commit.
-3. Under gitflow, if `dev` does not exist: `git checkout -b dev` from the branch you just committed on.
-4. If a remote exists, push each branch it lacks (`git ls-remote --exit-code --heads origin <branch>` fails), in this order: `default_branch`, then the integration branch under gitflow, each with `git push -u origin <branch>`. Pushing `default_branch` first makes it the default branch of a repository created in step 3. A rejected push is a **stop**: show the error; never force-push.
-5. Return to the branch the user was on, if it was something else.
+3. After a completed migration in 3c, edit `docs/ISSUES.md` and commit `docs: migrate open issues to GitHub`, as `references/migrate-issues.md` step 4 says.
+4. Under gitflow, if `dev` does not exist: `git checkout -b dev` from the branch you just committed on.
+5. If a remote exists, push each branch it lacks (`git ls-remote --exit-code --heads origin <branch>` fails), in this order: `default_branch`, then the integration branch under gitflow, each with `git push -u origin <branch>`. Pushing `default_branch` first makes it the default branch of a repository created in step 3. A rejected push is a **stop**: show the error; never force-push.
+6. Return to the branch the user was on, if it was something else.
 
 ### 7. Report
 
@@ -111,6 +116,7 @@ Tell the user:
 - the settings block as written,
 - whether the `## Landmark process` section was added, replaced, or left as is,
 - what `issue_tracker` was chosen and why, including the result of the `gh` access test when a remote exists,
-- whether a GitHub repository was created (URL, visibility, and account) and which branches were pushed, or why creating one was not offered or was declined.
+- whether a GitHub repository was created (URL, visibility, and account) and which branches were pushed, or why creating one was not offered or was declined,
+- after a repository created on a re-run with a stored `file`: the migration's mapping (`#<n> → <url>`), or why it was not offered, declined, or abandoned (with the GitHub issues to close).
 
 Then offer: "Start with `landmark-issue` to capture the first unit of work?"

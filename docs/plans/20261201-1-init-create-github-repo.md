@@ -186,7 +186,7 @@ The implementation does not create a real GitHub repository. Manual test steps f
   - the settings comment in `assets/AGENTS.md`.
 
   Run `./scripts/check.sh`.
-- [ ] 3. Migration:
+- [x] 3. Migration:
   - add `skills/landmark-init/references/migrate-issues.md` (in-flight check, offer, create, record, failure handling);
   - wire it into steps 3, 4, 5, 6, and 7 (re-run with stored `file`, the separate commit);
   - update the status comment in `skills/landmark-issue/assets/ISSUES.md`.
@@ -202,6 +202,9 @@ The implementation does not create a real GitHub repository. Manual test steps f
 ## Implementation notes
 
 - 2026-12-01 (minor): step 6 pushes the integration branch whenever the remote lacks it, not only when init just created `dev`. Without this, a re-run that creates the repository for an existing `dev` would push `main` but leave `dev` (the PR base) off the remote. Same check (`git ls-remote`) and order as Decision 6.
+- 2026-12-01 (minor): the step 1 spec text said an abandoned migration closes the GitHub issues already created; corrected to Decision 15 (init lists them for the user to close).
+- 2026-12-01 (minor): migration stops before the offer when `docs/ISSUES.md` has uncommitted changes in the main checkout, because the migration rewrites that file and is offered only in this run.
+- 2026-12-01 (minor): `skills/landmark-issue/assets/ISSUES.md` also gains the commented `Moved to:` field, matching the format in `docs/process.md`.
 
 ## Review
 
