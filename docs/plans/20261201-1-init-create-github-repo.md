@@ -8,7 +8,7 @@ created: 2026-12-01
 mode: automated
 manual_review: none
 workspace: worktree   # chosen when landmark-plan creates the branch
-pr: ""
+pr: "https://github.com/AlexMason/landmark/pull/3"
 ---
 
 # landmark-init: offer to create a GitHub repo when none exists but gh is authorized
