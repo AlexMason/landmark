@@ -51,7 +51,7 @@ Two tables. **In flight:** one row per plan that is not done or `abandoned`: iss
 
 | `status`       | Next                                                         |
 | -------------- | ------------------------------------------------------------ |
-| `draft`        | Review the plan; approve it in `landmark-plan`.              |
+| `draft`        | Plan review in progress (see above): `landmark-plan` resumes it; in user-driven mode (b) it waits for the pasted findings. Otherwise: review the plan; approve it in `landmark-plan`. |
 | `approved`     | `landmark-implement`                                         |
 | `implementing` | `landmark-implement` (resumes at step *i*/*total*)           |
 | `implemented`  | `landmark-review`                                            |
