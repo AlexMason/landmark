@@ -3,7 +3,7 @@ issue: 2
 title: Optional plan review before implementation, chosen at landmark-init
 type: feature
 branch: feature/2-plan-review
-status: implemented
+status: in-review
 created: 2026-12-01
 mode: automated
 manual_review: none
