@@ -1,0 +1,148 @@
+---
+issue: 2
+title: Optional plan review before implementation, chosen at landmark-init
+type: feature
+branch: feature/2-plan-review
+status: draft
+created: 2026-12-01
+mode: automated
+manual_review: none
+workspace: worktree
+pr: ""
+---
+
+# Optional plan review before implementation, chosen at landmark-init
+
+Issue: #2
+
+## Goal
+
+A repository can opt into a **plan review**: after `landmark-plan` writes a plan and before the approve / revise / abandon gate, three fresh-context reviewers critique the plan against the codebase. Findings that leave the user's decisions intact are fixed in the plan; findings that challenge a Decision, the Goal, or a Non-goal are put to the user before the gate. `landmark-init` asks for the new `plan_review` setting (`on | off | ask`). When the setting is `off` or empty, planning behaves exactly as today, except that the user may still ask for a plan review at the gate.
+
+## Non-goals
+
+- No new plan `status` and no new skill. The plan stays `draft` throughout the plan review.
+- No change to the code review (`landmark-review`), its lenses, or its `## Review` section.
+- No automatic re-run of the plan review after a Revise at the gate; it re-runs only when the user asks.
+- No changes to `landmark-implement`, `landmark-file`, `landmark-release`, or `landmark-issue`.
+- No tooling beyond `scripts/check.sh`; there is no test runner for skill prose.
+
+## Context
+
+- `docs/process.md`: the specification. Settings block example (lines 79–99, `version: "0.2.0"`), Files Landmark owns (line 70, `docs/reviews/` documented as code review only), section 2 Workflow mode / Automated, section 3.2 Plan (steps 1–8), 3.4 Review (capability check and alternatives a/b/c, the pattern to mirror), section 4 capability table (plan row).
+- `skills/landmark-plan/SKILL.md` (129 lines): step 1 asks the workspace question (or applies `default_workspace`), step 5 writes and commits the plan, step 6 presents it and runs the gate. Precondition 4 handles an existing plan for the issue.
+- `skills/landmark-plan/assets/plan-template.md`: frontmatter keys and sections; `## Review` is the code review's section.
+- `skills/landmark-review/SKILL.md` steps 2–4 and `references/lenses.md`: the fresh-context dispatch, the (a) shell-driven / (b) user-driven / (c) same-context fallbacks, the `Mode:` record, and the reconcile procedure (deduplicate, resolve contradictions, verify, classify). Skills may not read each other's files (`AGENTS.md`, checked by `scripts/check.sh` line 51), so `landmark-plan` needs its own lens file.
+- `skills/landmark-init/SKILL.md` step 4: the question batch; re-runs ask only for keys missing from an older block. `skills/landmark-init/assets/AGENTS.md`: settings block (`version: "0.2.0"`) and the process section between markers, which must match `docs/process.md`.
+- `skills/landmark-status/SKILL.md` line 31: files in `docs/reviews/` are reported as user-driven reviews in progress.
+- `README.md`: workflow prose (lines 71–81) and the `docs/reviews/` line in the layout (line 112).
+- This repo's own `AGENTS.md`: settings block `version: "0.2.0"` and a copy of the process section.
+- `scripts/check.sh`: frontmatter, ≤ 300 lines per `SKILL.md`, referenced `assets/` and `references/` files exist, no cross-skill references, process markers present.
+
+## Decisions
+
+| # | Decision | Alternative considered | Reason |
+| - | -------- | ---------------------- | ------ |
+| 1 | The plan review runs inside `landmark-plan`, after the plan is written and committed, before the approval gate | After approval, before `landmark-implement` | The user approves a reviewed plan; findings that change the plan never need a second approval, so automated runs stay unattended after approval |
+| 2 | A step of `landmark-plan` with its own `references/plan-lenses.md`; no new status, no new skill | New `landmark-plan-review` skill and a `plan-reviewed` status | Smaller surface: status tables, `landmark-status`, and the process section's state map stay unchanged |
+| 3 | Three fresh-context lenses: **A** feasibility (verify Context claims, hook points, step size and order against the code, coverage of the issue's desired state), **B** design & testing (simpler alternatives, missed failure modes, compatibility, whether the Testing section would catch breakage), **C** security & scalability of the design | One combined reviewer; two lenses | Mirrors the code review's three-lens shape; separate lenses keep each reviewer focused |
+| 4 | Findings are reconciled as in code review, then classified: *apply* (touches no Decision, Goal or Non-goal: the agent edits the plan), *ask* (challenges a Decision, the Goal or a Non-goal: put to the user in one batch before the gate), *dismissed* (with reason). Everything is recorded in a new `## Plan review` section | Every finding to the user; report only | The user's decisions are never overturned silently, and mechanical fixes don't cost a round trip |
+| 5 | Setting `plan_review: on \| off \| ask`, empty = `off` | `on \| off` only | `ask` lets a repo decide per unit; empty = `off` keeps existing repos unchanged |
+| 6 | With `ask`, `landmark-plan` asks in step 1, batched with the workspace question (or alone when `default_workspace` applies). `on` / `off` are applied without asking and stated, like other repo defaults | Ask after the plan is written | One batch of workflow questions at the start |
+| 7 | The per-unit answer is recorded as plan frontmatter `plan_review: on \| off`; a plan without the key reads as `off` | Record only in the `## Plan review` section | Parallels `workspace`; the plan alone tells a resumed session whether the review is owed |
+| 8 | No fresh-context sub-agents → stop and offer (a) shell-driven, (b) user-driven via `docs/reviews/<plan-basename>-plan.md`, (c) same-context self-review labelled lower-confidence, or skipping the plan review for this unit (`plan_review: off`). Choice recorded as `Mode:` under `## Plan review` | Same without (b) | The user is present during planning, even for automated plans, so (b) does not break an unattended run |
+| 9 | Revise at the gate does not re-run the plan review; the user may ask for it | Re-run automatically when Decisions, Design, or Steps change | User's choice; keeps revisions cheap |
+| 10 | With `plan_review: off`, "review the plan" at the gate runs it for this unit (sets `plan_review: on` in the plan) | The setting is the only switch | Ad-hoc use without changing repo settings |
+| 11 | `landmark-init` asks for `plan_review` in its question batch with `ask` preselected; on a re-run it is asked as a missing key | Preselect `off` or `on` | User's choice |
+| 12 | Bump the settings `version` to `"0.3.0"` in the init asset, `docs/process.md`, and this repo's `AGENTS.md` | Leave it to `landmark-release` | User's choice; a new settings key is a new version of the block |
+| 13 | This repo's own `AGENTS.md` gets `plan_review: "ask"` and its process section is refreshed from the asset | Leave this repo's settings alone | User asked for it; `ask` matches the init preselection |
+| 14 | Resume: a `draft` plan with `plan_review: on` whose `## Plan review` section records a `Mode:` but no findings resumes the plan review (for (b), waits for the pasted findings) instead of the revise / start-over question | Always ask revise / start over | A user-driven review can span sessions; state lives in the plan |
+
+## Design
+
+### Settings key
+
+In the settings block (process.md example, init asset, this repo), after `default_workspace`:
+
+```yaml
+  plan_review: ""               # on | off | ask; empty = off. on: fresh-context reviewers critique each plan before approval
+```
+
+### Plan template
+
+Frontmatter gains `plan_review: <on | off>   # from the plan_review setting, or the answer when it is ask`, after `workspace`. A new section between **Risks & open questions** and **Implementation notes**:
+
+```markdown
+## Plan review
+
+Filled in by the plan review when `plan_review: on`, before approval. Review mode, then each finding with its lens, how it was handled (applied, asked, dismissed and why), and the user's answers.
+```
+
+### `landmark-plan`
+
+- **Precondition 4**: add the resume case from Decision 14.
+- **Step 1**: after the workspace question, resolve `plan_review`: `on` / `off` applied and stated as the repo setting; empty → `off` without comment; `ask` → asked in the same batch as the workspace question (alone when `default_workspace` applied), describing what it costs (three reviewer runs and possibly a batch of questions before the gate). Keep the answer for the frontmatter.
+- **Step 5**: frontmatter includes `plan_review`.
+- **New step 6, Plan review** (only when `plan_review: on`):
+  1. Capability check as in code review; record `Mode: <sub-agents | a | b | c>` under `## Plan review`, commit `docs: #<n> plan review started`. No sub-agents → stop with the four options (Decision 8); skipping sets `plan_review: off` and records `Skipped: <reason>`.
+  2. Dispatch three reviewers from `references/plan-lenses.md` with `{plan_path}`, `{issue}` (number and how to read it: `gh issue view <n>` or `docs/ISSUES.md`), `{branch}`, `{base}`; nothing else from the planning conversation.
+  3. Reconcile: deduplicate, resolve contradictions by reading the code, verify blockers and majors, classify *apply* / *ask* / *dismissed* (Decision 4).
+  4. Apply the *apply* findings to the plan's affected sections. Put the *ask* findings to the user in one batch with the structured-question tool; each answer either amends the plan (the Decision row updated with the new reasoning) or keeps it (recorded as *kept*). Both modes ask: the user is present during planning.
+  5. Record everything under `## Plan review`; delete `docs/reviews/<plan-basename>-plan.md` if it exists; commit `docs: #<n> plan review`.
+- **Step 7, Present and gate** (was 6): the summary includes the plan review outcome (counts per class; asked findings and their answers). Revise does not re-run the plan review unless asked. "Review the plan" with `plan_review: off` sets it `on`, commits, and runs step 6, then returns to the gate.
+
+### `references/plan-lenses.md`
+
+A common preamble (fresh context; reviewing a plan before any code exists; verify claims by reading code at `{base}`; inputs; output format with severity `blocker | major | minor | nit`, location `plan section` or `path:line`, claim, evidence, suggestion, and whether the finding contradicts a named Decision, the Goal, or a Non-goal), then Lens A, B, C (Decision 3).
+
+### `landmark-init`
+
+Step 4 gains question **plan_review** (`on | off | ask`, `ask` preselected, one-line description); re-runs ask it as a missing key. Step 7's report already prints the block. Asset: new key, `version: "0.3.0"`, and one process-section bullet:
+
+> **Plan review.** The settings block's `plan_review` (`on | off | ask`; empty = `off`) decides whether `landmark-plan` has three fresh-context reviewers critique each plan before the approval gate; the plan records the answer as `plan_review`. Findings that challenge a Decision, the Goal, or a Non-goal go to the user; the rest are fixed in the plan. Asking "review the plan" at the gate runs it for that unit.
+
+### `docs/process.md`
+
+Settings example (key, version), Files Landmark owns (`docs/reviews/` also during a user-driven plan review), section 2 Workflow mode (`plan_review` frontmatter key), 3.2 Plan (resolution in step 2, new plan-review step before the gate, gate wording), section 4 capability table (plan: sub-agents for the plan review, else the alternatives), and the process-section text it is the source for.
+
+### `landmark-status`
+
+`docs/reviews/*-plan.md` is a user-driven plan review in progress; other files are code reviews.
+
+## Testing
+
+No test runner exists for skill prose; `test_command` is `./scripts/check.sh`, run after every step (frontmatter, ≤ 300 lines, referenced files exist, no cross-skill references, markers). Additionally, after the last step:
+
+- `grep -rn plan_review` shows the key in `docs/process.md`, the init asset, this repo's `AGENTS.md`, `skills/landmark-init/SKILL.md`, `skills/landmark-plan/SKILL.md`, the plan template, and `README.md`.
+- `grep -rn '0\.2\.0'` finds nothing outside `docs/plans/`.
+- `diff` of the process section between `skills/landmark-init/assets/AGENTS.md` and this repo's `AGENTS.md` (begin marker through end marker) is empty.
+
+Manual test steps (`manual_review: none`, for the hand-over):
+
+1. In a scratch repo, run `landmark-init`: the batch includes `plan_review` with `ask` preselected, and the settings block shows the answer and `version: "0.3.0"`.
+2. Re-run `landmark-init` in a repo initialized with 0.2.0: only the missing keys, `plan_review` among them, are asked.
+3. With `plan_review: ask`, run `landmark-plan` on an issue: the workspace question and the plan-review question come in one batch; answer `on`: three reviewers run before the gate, `## Plan review` is filled in, and any Decision-challenging finding is asked before approval.
+4. With `plan_review: off`, the gate appears with no plan review; "review the plan" runs it.
+
+## Steps
+
+- [ ] 1. Specify the plan review in `docs/process.md`: settings key and `version: "0.3.0"`, Files Landmark owns, section 2 frontmatter key, 3.2 steps, section 4 capability table.
+- [ ] 2. `landmark-plan`: add `references/plan-lenses.md`; template frontmatter `plan_review` and `## Plan review` section; SKILL.md precondition 4 resume, step 1 resolution, step 5 frontmatter, new step 6 Plan review, step 7 gate changes; `landmark-status` line on `docs/reviews/*-plan.md`.
+- [ ] 3. `landmark-init`: question in step 4 (with re-run handling); asset settings key, `version: "0.3.0"`, and the process-section bullet.
+- [ ] 4. `README.md`: the setting and the plan review in the workflow prose; `docs/reviews/` line.
+- [ ] 5. This repo's `AGENTS.md`: `version: "0.3.0"`, `plan_review: "ask"`, process section refreshed from the asset.
+
+## Risks & open questions
+
+- *Accepted:* three extra reviewer runs per plan when on; `ask` and `off` let a repo avoid the cost.
+- *Accepted:* plan reviewers only see the codebase as of `{base}`; claims about code the plan itself introduces cannot be verified, and the lens prompt says to mark those unverified.
+
+## Implementation notes
+
+## Plan review
+
+Not run (`plan_review` does not exist yet in this repository's settings).
+
+## Review
+
+Mode: sub-agents
