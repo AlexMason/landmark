@@ -172,3 +172,7 @@ Reviewers: A (plan conformance & correctness), B (code quality), C (security & s
 
 **Dismissed**
 - None.
+
+Update before hand-over (2026-12-02): `origin/dev` is already an ancestor; no rebase needed. `./scripts/check.sh`: 0 failures.
+
+Hand-over at: fceaad6
