@@ -4,7 +4,7 @@ Used by step 3c of `landmark-init`, only in the run that created the GitHub repo
 
 ## 1. Check whether to offer it
 
-Read `docs/ISSUES.md` as it is on `<integration_branch>`: `git show <integration_branch>:docs/ISSUES.md`. Collect the entries under `## Open` with `Status: open`. Skip the migration, and say why in the step 7 report, when:
+Read `docs/ISSUES.md` as it is on `<integration_branch>`: `git show <integration_branch>:docs/ISSUES.md`. Collect the entries under `## Open` with `Status: open`. Skip the migration, and say why in the `landmark-init` step 7 report, when:
 
 - `docs/ISSUES.md` does not exist there, or has no open entries: nothing to migrate;
 - any unit of work is in flight (below).
@@ -67,6 +67,6 @@ If `landmark-init` stops for any other reason after the first issue is created a
 
 Once every open issue is created:
 
-- `issue_tracker` will be `github` (step 4), the one existing key a re-run changes (step 5).
-- In step 6, after the bootstrap commit and on `<integration_branch>`, edit `docs/ISSUES.md`. Move each migrated entry from `## Open` to the top of `## Closed`, with `- **Status:** moved` in place of its status line and `- **Moved to:** <url>` as its last line; leave `Next ID` and every other entry untouched. Commit `docs: migrate open issues to GitHub`, with the mapping (`#<n> → #<github n>`, one per line) as the body. Push with the integration branch in step 6.
-- In step 7, report the mapping.
+- `issue_tracker` will be `github` (`landmark-init` step 4), the one existing key a re-run changes (`landmark-init` step 5).
+- In `landmark-init` step 6, after the bootstrap commit and on `<integration_branch>`, edit `docs/ISSUES.md`. Move each migrated entry from `## Open` to the top of `## Closed`, with `- **Status:** moved` in place of its status line and `- **Moved to:** <url>` as its last line; leave `Next ID` and every other entry untouched. Commit `docs: migrate open issues to GitHub`, with the mapping (`#<n> → #<github n>`, one per line) as the body. It is pushed with the integration branch in the same step.
+- In `landmark-init` step 7, report the mapping.
