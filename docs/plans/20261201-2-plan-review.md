@@ -17,7 +17,7 @@ Issue: #2
 
 ## Goal
 
-A repository can opt into a **plan review**: after `landmark-plan` writes a plan and before the approve / revise / abandon gate, three fresh-context reviewers critique the plan against the codebase. Findings that leave the user's decisions intact are fixed in the plan; findings that challenge a Decision, the Goal, or a Non-goal are put to the user before the gate. `landmark-init` asks for the new `plan_review` setting (`on | off | ask`). When the setting is `off` or empty, planning behaves exactly as today, except that the user may still ask for a plan review at the gate.
+Every unit of work can get a **plan review**: after `landmark-plan` writes a plan and before the approve / revise / abandon gate, three fresh-context reviewers critique the plan against the codebase. Findings that leave the user's decisions intact are fixed in the plan; findings that challenge a Decision, the Goal, or a Non-goal are put to the user before the gate. `landmark-init` asks for the new `plan_review` setting (`on | off | ask`). Empty means `ask`: plans shape how the software is built, so the option is always offered unless the repo has opted in or out. With `off`, planning behaves exactly as today, except that the user may still ask for a plan review at the gate.
 
 ## Non-goals
 
@@ -47,9 +47,9 @@ A repository can opt into a **plan review**: after `landmark-plan` writes a plan
 | 2 | A step of `landmark-plan` with its own `references/plan-lenses.md`; no new status, no new skill | New `landmark-plan-review` skill and a `plan-reviewed` status | Smaller surface: status tables, `landmark-status`, and the process section's state map stay unchanged |
 | 3 | Three fresh-context lenses: **A** feasibility (verify Context claims, hook points, step size and order against the code, coverage of the issue's desired state), **B** design & testing (simpler alternatives, missed failure modes, compatibility, whether the Testing section would catch breakage), **C** security & scalability of the design | One combined reviewer; two lenses | Mirrors the code review's three-lens shape; separate lenses keep each reviewer focused |
 | 4 | Findings are reconciled as in code review, then classified: *apply* (touches no Decision, Goal or Non-goal: the agent edits the plan), *ask* (challenges a Decision, the Goal or a Non-goal: put to the user in one batch before the gate), *dismissed* (with reason). Everything is recorded in a new `## Plan review` section | Every finding to the user; report only | The user's decisions are never overturned silently, and mechanical fixes don't cost a round trip |
-| 5 | Setting `plan_review: on \| off \| ask`, empty = `off` | `on \| off` only | `ask` lets a repo decide per unit; empty = `off` keeps existing repos unchanged |
-| 6 | With `ask`, `landmark-plan` asks in step 1, batched with the workspace question (or alone when `default_workspace` applies). `on` / `off` are applied without asking and stated, like other repo defaults | Ask after the plan is written | One batch of workflow questions at the start |
-| 7 | The per-unit answer is recorded as plan frontmatter `plan_review: on \| off`; a plan without the key reads as `off` | Record only in the `## Plan review` section | Parallels `workspace`; the plan alone tells a resumed session whether the review is owed |
+| 5 | Setting `plan_review: on \| off \| ask`, empty = `ask` | Empty = `off`; `on \| off` only | Decisions made at the plan stage shape how the software is built, so the review is always offered unless the repo explicitly opted in (`on`) or out (`off`); `ask` decides per unit |
+| 6 | With `ask` or empty, `landmark-plan` asks in step 1, batched with the workspace question (or alone when `default_workspace` applies). `on` / `off` are applied without asking and stated, like other repo defaults | Ask after the plan is written | One batch of workflow questions at the start |
+| 7 | The per-unit answer is recorded as plan frontmatter `plan_review: on \| off`; a plan without the key (written before this setting) reads as `off` | Record only in the `## Plan review` section | Parallels `workspace`; the plan alone tells a resumed session whether the review is owed |
 | 8 | No fresh-context sub-agents → stop and offer (a) shell-driven, (b) user-driven via `docs/reviews/<plan-basename>-plan.md`, (c) same-context self-review labelled lower-confidence, or skipping the plan review for this unit (`plan_review: off`). Choice recorded as `Mode:` under `## Plan review` | Same without (b) | The user is present during planning, even for automated plans, so (b) does not break an unattended run |
 | 9 | Revise at the gate does not re-run the plan review; the user may ask for it | Re-run automatically when Decisions, Design, or Steps change | User's choice; keeps revisions cheap |
 | 10 | With `plan_review: off`, "review the plan" at the gate runs it for this unit (sets `plan_review: on` in the plan) | The setting is the only switch | Ad-hoc use without changing repo settings |
@@ -65,7 +65,7 @@ A repository can opt into a **plan review**: after `landmark-plan` writes a plan
 In the settings block (process.md example, init asset, this repo), after `default_workspace`:
 
 ```yaml
-  plan_review: ""               # on | off | ask; empty = off. on: fresh-context reviewers critique each plan before approval
+  plan_review: ""               # on | off | ask; empty = ask. on: fresh-context reviewers critique each plan before approval
 ```
 
 ### Plan template
@@ -81,7 +81,7 @@ Filled in by the plan review when `plan_review: on`, before approval. Review mod
 ### `landmark-plan`
 
 - **Precondition 4**: add the resume case from Decision 14.
-- **Step 1**: after the workspace question, resolve `plan_review`: `on` / `off` applied and stated as the repo setting; empty → `off` without comment; `ask` → asked in the same batch as the workspace question (alone when `default_workspace` applied), describing what it costs (three reviewer runs and possibly a batch of questions before the gate). Keep the answer for the frontmatter.
+- **Step 1**: after the workspace question, resolve `plan_review`: `on` / `off` applied and stated as the repo setting; `ask` or empty → asked in the same batch as the workspace question (alone when `default_workspace` applied), describing what it costs (three reviewer runs and possibly a batch of questions before the gate) and why it is offered (plan decisions shape the build). Keep the answer for the frontmatter.
 - **Step 5**: frontmatter includes `plan_review`.
 - **New step 6, Plan review** (only when `plan_review: on`):
   1. Capability check as in code review; record `Mode: <sub-agents | a | b | c>` under `## Plan review`, commit `docs: #<n> plan review started`. No sub-agents → stop with the four options (Decision 8); skipping sets `plan_review: off` and records `Skipped: <reason>`.
@@ -99,7 +99,7 @@ A common preamble (fresh context; reviewing a plan before any code exists; verif
 
 Step 4 gains question **plan_review** (`on | off | ask`, `ask` preselected, one-line description); re-runs ask it as a missing key. Step 7's report already prints the block. Asset: new key, `version: "0.3.0"`, and one process-section bullet:
 
-> **Plan review.** The settings block's `plan_review` (`on | off | ask`; empty = `off`) decides whether `landmark-plan` has three fresh-context reviewers critique each plan before the approval gate; the plan records the answer as `plan_review`. Findings that challenge a Decision, the Goal, or a Non-goal go to the user; the rest are fixed in the plan. Asking "review the plan" at the gate runs it for that unit.
+> **Plan review.** The settings block's `plan_review` (`on | off | ask`; empty = `ask`) decides whether `landmark-plan` has three fresh-context reviewers critique each plan before the approval gate; with `ask` the user is asked per unit, and the plan records the answer as `plan_review`. Findings that challenge a Decision, the Goal, or a Non-goal go to the user; the rest are fixed in the plan. Asking "review the plan" at the gate runs it for that unit.
 
 ### `docs/process.md`
 
@@ -122,7 +122,8 @@ Manual test steps (`manual_review: none`, for the hand-over):
 1. In a scratch repo, run `landmark-init`: the batch includes `plan_review` with `ask` preselected, and the settings block shows the answer and `version: "0.3.0"`.
 2. Re-run `landmark-init` in a repo initialized with 0.2.0: only the missing keys, `plan_review` among them, are asked.
 3. With `plan_review: ask`, run `landmark-plan` on an issue: the workspace question and the plan-review question come in one batch; answer `on`: three reviewers run before the gate, `## Plan review` is filled in, and any Decision-challenging finding is asked before approval.
-4. With `plan_review: off`, the gate appears with no plan review; "review the plan" runs it.
+4. With `plan_review` empty (a 0.2.0 block before re-running init), `landmark-plan` asks the plan-review question as with `ask`.
+5. With `plan_review: off`, the gate appears with no plan review and no question; "review the plan" runs it.
 
 ## Steps
 
@@ -134,7 +135,8 @@ Manual test steps (`manual_review: none`, for the hand-over):
 
 ## Risks & open questions
 
-- *Accepted:* three extra reviewer runs per plan when on; `ask` and `off` let a repo avoid the cost.
+- *Accepted:* three extra reviewer runs per plan when on; `off` lets a repo avoid the cost.
+- *Accepted:* repositories that upgrade without setting the key get the plan-review question in every `landmark-plan` run until they set `on` or `off`; this is intended (empty = `ask`).
 - *Accepted:* plan reviewers only see the codebase as of `{base}`; claims about code the plan itself introduces cannot be verified, and the lens prompt says to mark those unverified.
 
 ## Implementation notes
