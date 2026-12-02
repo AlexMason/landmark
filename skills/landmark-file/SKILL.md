@@ -1,6 +1,6 @@
 ---
 name: landmark-file
-description: Run tests and coverage, bring the branch up to date, and open the PR against the integration branch (or present a local "PR" for acceptance and merge it when there is no GitHub tracker). Ships when asked or when the repo sets ship: merge — waits for checks, merges, deletes the worktree and branches, runs post_merge. Never merges integration into production. Use when the user says "file it", "file and merge", "open the PR", "ship it", "merge the PR", or a plan has status reviewed.
+description: Run tests and coverage, bring the branch up to date, and open the PR against the integration branch (or present a local "PR" for acceptance and merge it when there is no GitHub tracker). Ships when asked, or after sign-off when the repo's ship setting is merge — waits for checks, merges, deletes the worktree and branches, runs post_merge. Never merges integration into production. Use when the user says "file it", "file and merge", "open the PR", "ship it", "merge the PR", or a plan has status reviewed.
 ---
 
 # landmark-file

@@ -33,6 +33,11 @@ for dir in skills/*/; do
   [ "$name" = "$skill" ] || say_fail "$skill: frontmatter name '$name' != directory"
   [ -n "$desc" ]         || say_fail "$skill: empty description"
   [ ${#desc} -le 1024 ]  || say_fail "$skill: description over 1024 chars"
+  # plain (unquoted) YAML scalars break on ": " (read as a nested mapping) and " #" (a comment)
+  case "$desc" in
+    \"*|\'*) ;;
+    *': '*|*' #'*) say_fail "$skill: description contains ': ' or ' #', which breaks unquoted YAML; reword or quote it" ;;
+  esac
 
   lines=$(wc -l < "$f")
   [ "$lines" -le 300 ] || say_fail "$skill: SKILL.md is $lines lines (max 300)"

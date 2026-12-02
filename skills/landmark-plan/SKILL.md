@@ -1,6 +1,6 @@
 ---
 name: landmark-plan
-description: Turn an issue into an approved implementation plan — research the codebase, interview the user Socratically, decide everything significant, and write docs/plans/YYYYMMDD-<issue>-<slug>.md. Creates the feature branch in the workspace the user chooses (a dedicated Git worktree, or in place in the main checkout). Use when the user says "plan this", "plan issue #N", or wants to start work on something that has an issue but no plan.
+description: Turn an issue into an approved implementation plan — research the codebase, interview the user Socratically, decide everything significant, and write docs/plans/YYYYMMDD-<issue>-<slug>.md. Creates the feature branch in the workspace the user chooses (a dedicated Git worktree, or in place in the main checkout). Use when the user says "plan this", "plan issue N", or wants to start work on something that has an issue but no plan.
 ---
 
 # landmark-plan

@@ -17,7 +17,7 @@ Landmark ships in the [Agent Skills](https://agentskills.io) format (`SKILL.md`)
 **1. Install the skills into your harness** (once per machine):
 
 ```sh
-npx skills add alexmason/landmark
+npx skills add alexmason/landmark -g
 ```
 
 Works for any harness that reads the Agent Skills format. Manual install paths and harness notes are in [INSTALL.md](INSTALL.md). You can also just tell your agent: *"Read INSTALL.md in this repo and install Landmark."*
