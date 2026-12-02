@@ -58,7 +58,7 @@ Empty when the plan is approved, or each item is explicitly marked *accepted*.
 
 ## Plan review
 
-Filled in by the plan review when `plan_review: on`, before approval. Review mode, then each finding with its lenses and severity, and how it was handled: applied to the plan, asked (with the user's answer: amended or kept), or dismissed and why.
+Filled in by the plan review when `plan_review: on`, before approval. Review mode, then each finding with its lenses and severity, and how it was handled: applied to the plan, asked (with the user's answer: amended or kept), or dismissed and why. Each run ends with `Outcome: <n> applied, <n> asked (<n> amended, <n> kept), <n> dismissed`; a re-run gets its own `### Run <k> (<date>)` subsection.
 
 ## Implementation notes
 
