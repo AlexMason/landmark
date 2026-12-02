@@ -3,7 +3,7 @@ issue: 2
 title: Optional plan review before implementation, chosen at landmark-init
 type: feature
 branch: feature/2-plan-review
-status: reviewed
+status: filed
 created: 2026-12-01
 mode: automated
 manual_review: none
@@ -178,3 +178,5 @@ Update before hand-over (2026-12-02): `origin/dev` is already an ancestor; no re
 Hand-over at: fceaad6
 
 Signed off by the user on 2026-12-02 ("file and merge").
+
+Update at filing (2026-12-02): rebased onto `origin/dev` `b2bf9d9` (#1, GitHub repo creation in `landmark-init`), which the manual review did not cover. One conflict, in `skills/landmark-init/SKILL.md` step 4's first paragraph, resolved with the user's agreement by keeping both changes: the `issue_tracker` migration clause from #1 and the "empty `plan_review` means `ask`" exception from #2. The commit SHAs above are from before the rebase. `./scripts/check.sh`: 0 failures. The process sections in the bundled template and in `AGENTS.md` are still identical.
