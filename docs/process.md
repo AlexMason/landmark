@@ -82,7 +82,7 @@ landmark:
   branching: gitflow            # gitflow | trunk
   default_branch: main          # production branch (whatever the repo actually uses)
   integration_branch: dev       # under trunk: same value as default_branch
-  issue_tracker: github         # github | file  — decided once by landmark-init
+  issue_tracker: github         # github | file  — decided by landmark-init
   merge_strategy: squash        # squash | merge | rebase
   test_command: ""              # e.g. "npm test"; empty means none configured
   coverage_command: ""          # optional
@@ -118,7 +118,16 @@ landmark:
 
 **GitHub access.** When the repository has a GitHub remote, `gh` is the interface to it: issues, labels, comments, and PRs all go through `gh`, never raw API calls, `curl`, or browser steps. `landmark-init` therefore tests access whenever a remote exists: `gh auth status` for the remote's host, then `gh repo view` for the remote's repository. If either fails, init stops and offers the alternatives: fix it (install `gh`, authenticate, or create the remote repository) and retry, or explicitly choose `issue_tracker: file` with the user's approval. Init never falls back to `file` silently.
 
-`issue_tracker` is `github` when the remote exists and that test passes; it is `file` when there is no remote, or the remote is not on GitHub. Downstream skills key on this value and never re-detect.
+**Which account.** `gh` can be logged in to several hosts and several accounts per host; only the active account of a host is used. When the account matters (creating a repository, or a remote whose repository `gh repo view` cannot resolve), init lists the logged-in accounts and asks which one owns the repository. It runs `gh auth switch --hostname <host> --user <account>` only on the user's yes, because that changes `gh`'s active account everywhere, and re-tests afterwards.
+
+**Creating the repository.** Init creates a GitHub repository only on the user's explicit yes, never on its own initiative:
+
+- *No remote, `gh` logged in to a host.* Init offers to create the repository. It asks for the host (only when `gh` is logged in to several), the account (only when the host has several), the owner (the account or one of its organizations), the name (default: the directory name), and the visibility (`private` preselected; `public`; `internal` only for an organization). The offer says that the branch's existing history will be uploaded. On a yes it runs `gh repo create <owner>/<name> --<visibility> --source . --remote origin` without pushing, then runs the access test above. The production and integration branches are pushed after the bootstrap commit. Declined, or `gh` missing or not logged in → `issue_tracker: file`, with the reason. This applies on a first run and on a re-run whose stored `issue_tracker` is `file`.
+- *GitHub remote whose repository cannot be resolved.* Init stops and clarifies which account owns the repository (above). Only once the user has confirmed the account does it offer to create `<owner>/<repo>` from the remote URL, asking only the visibility, with the same history warning.
+
+**Migrating issues.** A re-run that creates the repository while the stored `issue_tracker` is `file` offers, once, to move the open issues in `docs/ISSUES.md` to GitHub Issues. It is not offered while any unit of work is in flight, because plans and branches carry file-tracker issue numbers and GitHub assigns its own; init names the units, and the tracker stays `file`. Accepted: each open issue is created on GitHub with its type label, current state, desired state, and workflow, and its `docs/ISSUES.md` entry moves to **Closed** with `Status: moved` and a `Moved to:` link; `issue_tracker` becomes `github`, the one key a re-run changes. Declined: `issue_tracker` stays `file`, and the new remote is used only for pushing. A failed `gh issue create` stops the migration: the user retries the remaining issues, or abandons it, leaving `docs/ISSUES.md` and the tracker unchanged; init then lists the GitHub issues already created, for the user to close.
+
+`issue_tracker` is `github` when the remote exists and the access test passes; it is `file` when there is no remote and no repository was created, or the remote is not on GitHub. A re-run keeps a stored value, except that an accepted migration turns `file` into `github`. Downstream skills key on this value and never re-detect.
 
 ### The process section
 
@@ -209,13 +218,14 @@ Next ID: 3
 
 ### #2 — <title>
 - **Type:** feature
-- **Status:** open            # open | done
+- **Status:** open            # open | done | moved
 - **Opened:** YYYY-MM-DD
 - **Current state:** ...
 - **Desired state:** ...
 - **Mode:** interactive       # interactive | automated
 - **Manual review:** none     # local | deployed | none
 - **Plan:** docs/plans/...    # set by the plan phase
+- **Moved to:** <url>         # only with Status: moved (issues migrated to GitHub)
 
 ## Closed
 ```
@@ -302,7 +312,7 @@ The user starts it; it never runs on an agent's initiative, and no unit of work 
 
 | Phase     | Required                                      | Optional (with documented fallback)                              |
 | --------- | --------------------------------------------- | ---------------------------------------------------------------- |
-| init      | `git`; `gh` if a GitHub remote exists         | — (no GitHub remote → `issue_tracker: file`)                     |
+| init      | `git`; `gh` if a GitHub remote exists         | `gh` logged in with no remote → offer to create the repository; otherwise `issue_tracker: file` |
 | issue     | `git`; `gh` if `issue_tracker: github`        | —                                                                |
 | plan      | `git` (worktrees only for `workspace: worktree`), read access to codebase | sub-agents for research; structured questions |
 | implement | `git` (worktrees only for `workspace: worktree`) | `test_command` (else the plan's stated check); `dev_environment` |

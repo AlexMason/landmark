@@ -16,7 +16,7 @@ landmark:
   branching: gitflow            # gitflow (main + dev) | trunk (main only)
   default_branch: main          # production branch
   integration_branch: dev       # under trunk: same value as default_branch
-  issue_tracker: github         # github | file — decided once by landmark-init
+  issue_tracker: github         # github | file — decided by landmark-init
   merge_strategy: squash        # squash | merge | rebase
   test_command: ""              # e.g. "npm test"; empty means none configured
   coverage_command: ""          # optional, e.g. "npm run coverage"

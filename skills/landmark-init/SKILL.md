@@ -25,21 +25,47 @@ If any step cannot be completed as written, stop, say exactly what is missing, a
 
 ### 3. Test the remote and `gh` access
 
-When a Git remote exists, `gh` is the interface to it for the rest of the process. Verify that it works now, while the user is present to fix it. On a re-run where `AGENTS.md` already has a settings block, test only if its `issue_tracker` is `github`; a stored `file` stands.
+When a Git remote exists, `gh` is the interface to it for the rest of the process. Verify that it works now, while the user is present to fix it. On a re-run where `AGENTS.md` already has a settings block: a stored `github` is tested as below; a stored `file` stands and is not tested, except that with no remote the offer in 3a still applies.
 
 - `git remote -v`. Use `origin`; if there is no `origin` but other remotes, ask which one.
-- No remote → skip the test; `issue_tracker` will be `file`. Tell the user why.
+- No remote → 3a.
 - Remote host is not GitHub (e.g. `gitlab.com`, `bitbucket.org`) → skip the test; `issue_tracker` will be `file`. Tell the user why.
-- Otherwise run all three, in order, against the remote's host and `<owner>/<repo>`:
+- Otherwise run all three, in order, against the remote's host and `<owner>/<repo>` (`GH_HOST` makes `gh` target that host even when it is logged in to several):
   1. `gh --version`
   2. `gh auth status --hostname <host>`
-  3. `gh repo view <owner>/<repo>`
+  3. `GH_HOST=<host> gh repo view <owner>/<repo>`
 - All pass → `gh` is verified.
-- Any fails → **stop**. Show which check failed and its output. Offer: fix it (install `gh`, run `gh auth login`, or create the repository on the remote) and re-run init; or explicitly choose `issue_tracker: file` for this repo. Do not pick for the user and do not continue with `github` unverified.
+- Checks 1–2 pass and `gh repo view` cannot resolve the repository (`Could not resolve to a Repository`) → 3b.
+- Any other failure → **stop**. Show which check failed and its output. Offer: fix it (install `gh`, run `gh auth login`, or create the repository on the remote) and re-run init; or explicitly choose `issue_tracker: file` for this repo. Do not pick for the user and do not continue with `github` unverified.
+
+A GitHub repository is created only on the user's explicit yes, never on your own initiative. 3a and 3b share two procedures:
+
+- **Switching account.** If the account that should own the repository is not the host's active one, ask before running `gh auth switch --hostname <host> --user <account>`: it changes `gh`'s active account for every use on this machine. No → **stop**; offer: switch yourself and re-run init, use the active account, or no repository (`issue_tracker: file`).
+- **Creating the repository.** Every offer to create one says that the existing history of the branches init pushes (`default_branch`, and the integration branch under gitflow) will be uploaded, readable by anyone if the repository is public. Once the user accepts, ask for the **visibility**: `private`, preselected; `public`; `internal`, offered only when the owner is an organization. Run `GH_HOST=<host> gh repo create <owner>/<name> --<visibility>`, adding `--source . --remote origin` when there is no remote yet. Never pass `--push`: a new repository may have no commits yet; step 6 pushes. A failure (name taken, no permission on the organization, `internal` unavailable) → **stop**: show the output; offer another owner, name, or visibility, or no repository (`issue_tracker: file`). Then run the three checks above against `origin`; any failure is the stop above.
+
+#### 3a. No remote: offer to create the repository
+
+1. Run `gh --version` and `gh auth status --json hosts`. If `gh` is missing, or no host has an account with `state: success`, there is nothing to offer: `issue_tracker` will be `file`. Tell the user there is no remote and why creating one was not offered (`gh` not installed, or not logged in; `gh auth login` and a re-run would enable it).
+2. Offer to create the repository; preselect **no**. With the offer, ask for the host only when several hosts have a logged-in account, and for the account only when that host has several (list them, marking the active one). Declined → `issue_tracker` will be `file`; say so.
+3. **Switching account** to the chosen account.
+4. **Creating the repository**, asking in the same batch as the visibility for the **owner** (the account, or one of its organizations from `GH_HOST=<host> gh org list`) and the **name** (default: the directory name).
+5. On a re-run whose stored `issue_tracker` is `file`, continue with 3c.
+
+#### 3b. The remote's repository cannot be resolved
+
+Several accounts may be logged in, so "not found" can mean the wrong account is active. **Stop**. Show the `gh repo view` output, the host's active account, and its other logged-in accounts (`gh auth status --json hosts`), and ask which account owns `<owner>/<repo>`.
+
+- Another account → **Switching account**, then re-run the three checks. All pass → `gh` is verified.
+- The repository still cannot be resolved with the account the user confirmed → offer to create `<owner>/<repo>` from the remote URL; preselect **no**. Yes → **Creating the repository** with that owner and name.
+- Declined, or the user does not confirm an account → **stop** with the alternatives above: fix it and re-run init, or explicitly choose `issue_tracker: file`.
+
+#### 3c. Migrate open issues (re-run with a stored `file` only)
+
+Only in the run whose 3a created the repository. Follow `references/migrate-issues.md` in this skill's directory: it decides whether the one-time migration of the open `docs/ISSUES.md` issues is offered, offers it, and creates the GitHub issues. Declined, not offered, or abandoned → the stored `file` stands.
 
 ### 4. Determine settings
 
-If `AGENTS.md` already has a `## Landmark settings` block, read it; those values stand and only `version` will change, plus any keys missing from it (an older block). Ask for the missing keys in one batch, using the questions below that apply; an empty answer keeps today's behavior. If `test_command` or `coverage_command` is empty in that block, include it in the batch with the built-in offer from questions 2–3. Otherwise ask the user, in one batch:
+If `AGENTS.md` already has a `## Landmark settings` block, read it; those values stand and only `version` will change, plus any keys missing from it (an older block), plus `issue_tracker`, which becomes `github` after a migration accepted and completed in 3c. Ask for the missing keys in one batch, using the questions below that apply; an empty answer keeps today's behavior. If `test_command` or `coverage_command` is empty in that block, include it in the batch with the built-in offer from questions 2–3. Otherwise ask the user, in one batch:
 
 1. **Branching** — `gitflow` (`main` + `dev`, the default) or `trunk` (one branch)?
 2. **`test_command`** — how to run the test suite. If the project already defines one (a `test` script in `package.json`, a `Makefile` `test` target, …), suggest it. If it has none, offer the runner that ships with the language toolchain the repository already uses, so nothing has to be installed, and preselect it: `node --test` (Node.js), `bun test` (Bun), `deno test` (Deno), `go test ./...` (Go), `cargo test` (Rust), `python -m unittest discover` (Python), `dotnet test` (.NET), or the equivalent built-in for another language. Identify the language from the manifest and source files you see, confirm the toolchain is installed (`<tool> --version`), and run the command once; report the result, and say so plainly when it fails only because there are no tests yet (the first plan can add them). Never offer a runner that needs a new dependency; when the toolchain has no built-in runner, say so and leave the answer empty. The user can accept, change, or clear the suggestion; write it only if they accept.
@@ -55,7 +81,7 @@ Derive the rest:
 
 - `default_branch` — the repo's existing production branch name. Use `main` if it exists or the repo is new. If the repo uses another name (e.g. `master`), **do not rename it**; ask whether to treat it as production and record that name.
 - `integration_branch` — `dev` under gitflow; the same value as `default_branch` under trunk.
-- `issue_tracker` — `github` if step 3 verified `gh` access to a GitHub remote; `file` if there is no remote or it is not on GitHub (or the user explicitly chose `file` after a step 3 failure). Tell the user which and why.
+- `issue_tracker` — `github` if step 3 verified `gh` access to a GitHub remote, including a repository created in step 3; `file` if there is no remote and no repository was created, the remote is not on GitHub, or the user explicitly chose `file` after a step 3 failure. Tell the user which and why.
 - `merge_strategy` — `squash` unless the user says otherwise.
 
 ### 5. Write the files
@@ -66,7 +92,7 @@ Derive the rest:
 
 - no `AGENTS.md` → copy the asset in full;
 - exists without a `## Landmark settings` section → append from that heading to the end of the asset (the settings block and the process section), leaving existing content untouched;
-- exists with a settings block → update `version` in the block and append any missing keys (with the answers from step 4, empty when unanswered) at the end of the block. Leave existing keys and their values untouched, except an empty `test_command` or `coverage_command` whose built-in offer the user accepted in step 4, which takes the accepted value. Then make sure the process section is current: if the `<!-- landmark:process:begin` and `<!-- landmark:process:end -->` markers both exist, replace everything from the begin marker through the end marker with the asset's; if neither exists, insert the asset's process section (begin marker through end marker) directly after the settings section, before the next heading or at the end of the file. Never touch anything outside the markers. Only one of the two markers present → **stop** and ask; do not guess where the section ends.
+- exists with a settings block → update `version` in the block and append any missing keys (with the answers from step 4, empty when unanswered) at the end of the block. Leave existing keys and their values untouched, except an empty `test_command` or `coverage_command` whose built-in offer the user accepted in step 4, which takes the accepted value, and `issue_tracker`, which takes `github` after a completed migration in 3c. Then make sure the process section is current: if the `<!-- landmark:process:begin` and `<!-- landmark:process:end -->` markers both exist, replace everything from the begin marker through the end marker with the asset's; if neither exists, insert the asset's process section (begin marker through end marker) directly after the settings section, before the next heading or at the end of the file. Never touch anything outside the markers. Only one of the two markers present → **stop** and ask; do not guess where the section ends.
 
 Fill every key in the settings block from step 4. Write all keys explicitly, including `branching` and `integration_branch`; downstream skills read them literally. The process section is copied verbatim; do not edit or summarize it.
 
@@ -78,8 +104,10 @@ Fill every key in the settings block from step 4. Write all keys explicitly, inc
 
 1. If the integration branch exists, check it out (sync it first: `git pull --ff-only` only if it has an upstream). Otherwise stay on `default_branch`.
 2. Commit the bootstrap: `chore: initialize Landmark <version>`. On a brand-new repo this is the first commit.
-3. Under gitflow, if `dev` does not exist: `git checkout -b dev` from the branch you just committed on. If a remote exists, `git push -u origin dev`.
-4. Return to the branch the user was on, if it was something else.
+3. After a completed migration in 3c, edit `docs/ISSUES.md` and commit `docs: migrate open issues to GitHub`, as `references/migrate-issues.md` step 4 says.
+4. Under gitflow, if `dev` does not exist: `git checkout -b dev` from the branch you just committed on.
+5. If a remote exists, push each branch it lacks (`git ls-remote --exit-code --heads origin <branch>` fails), in this order: `default_branch`, then the integration branch under gitflow, each with `git push -u origin <branch>`. Pushing `default_branch` first makes it the default branch of a repository created in step 3. A rejected push is a **stop**: show the error; never force-push.
+6. Return to the branch the user was on, if it was something else.
 
 ### 7. Report
 
@@ -89,6 +117,8 @@ Tell the user:
 - which branches exist and which is the integration branch,
 - the settings block as written,
 - whether the `## Landmark process` section was added, replaced, or left as is,
-- what `issue_tracker` was chosen and why, including the result of the `gh` access test when a remote exists.
+- what `issue_tracker` was chosen and why, including the result of the `gh` access test when a remote exists,
+- whether a GitHub repository was created (URL, visibility, and account) and which branches were pushed, or why creating one was not offered or was declined,
+- after a repository created on a re-run with a stored `file`: the migration's mapping (`#<n> → <url>`), or why it was not offered, declined, or abandoned (with the GitHub issues to close).
 
 Then offer: "Start with `landmark-issue` to capture the first unit of work?"
