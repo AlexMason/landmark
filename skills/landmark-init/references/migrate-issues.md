@@ -56,9 +56,9 @@ Migrated from docs/ISSUES.md #<n>, opened <Opened>.
 
 Record each mapping `#<n> → <url>` as it is created.
 
-**A failure is a stop.** Show the `gh` output and the mapping so far. Offer:
+**A failure is a stop.** A failed call may still have created the issue on GitHub (a timeout after the write), so first look for it: `gh issue list --state all --search '"Migrated from docs/ISSUES.md #<n>" in:body' --json number,url,body` for each issue not yet in the mapping, and add a match only when its body has that exact footer line. Show the `gh` output and the mapping so far. Offer:
 
-- **retry** the remaining issues (only those not yet created; never create one twice), or
+- **retry** the remaining issues (only those not in the mapping; never create one twice), or
 - **abandon** the migration: `docs/ISSUES.md` is left unchanged, `issue_tracker` stays `file`, and the user gets the list of GitHub issues already created, to close them.
 
 If `landmark-init` stops for any other reason after the first issue is created and before the migration commit in its step 6, treat it as **abandon**: report the mapping and the GitHub issues to close.
