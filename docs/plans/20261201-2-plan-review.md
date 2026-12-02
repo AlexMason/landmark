@@ -8,7 +8,7 @@ created: 2026-12-01
 mode: automated
 manual_review: none
 workspace: worktree
-pr: ""
+pr: https://github.com/AlexMason/landmark/pull/4
 ---
 
 # Optional plan review before implementation, chosen at landmark-init
