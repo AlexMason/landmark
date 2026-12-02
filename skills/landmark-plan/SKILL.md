@@ -114,7 +114,7 @@ Record the plan path on the issue:
 
 ### 6. Plan review
 
-Skip this step when `plan_review: off`. Independent eyes on the plan before any code exists; the reviewers must not share context with the planning conversation. The user is present until approval, so this step works the same in both modes.
+Skip this step when `plan_review: off` (a plan without the key, written before the setting existed, reads as `off`). Independent eyes on the plan before any code exists; the reviewers must not share context with the planning conversation. The user is present until approval, so this step works the same in both modes.
 
 1. **Capability check.** If the plan's **Plan review** section already records a `Mode:`, follow it (for `sub-agents`, confirm the tool exists; if not, **stop** and say so). Otherwise determine honestly whether you can spawn fresh-context sub-agents. Yes → record `Mode: sub-agents` under **Plan review**. No → **stop** and offer these documented alternatives; do not pick one for the user:
    - **(a) Shell-driven.** If the harness has a non-interactive mode invokable from the shell, write each lens prompt to a temp file outside the repo and run three separate invocations.
