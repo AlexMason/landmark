@@ -18,7 +18,6 @@ Next ID: 1
 - **Mode:** interactive        # interactive | automated
 - **Manual review:** none      # local | deployed | none — when the user tests by hand
 - **Plan:** docs/plans/YYYYMMDD-1-short-title.md
-- **Moved to:** <url>          # only with Status: moved (set when landmark-init migrates issues to GitHub)
 -->
 
 ## Closed
