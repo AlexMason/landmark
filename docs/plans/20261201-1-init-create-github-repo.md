@@ -171,7 +171,7 @@ The implementation does not create a real GitHub repository. Manual test steps f
 
 ## Steps
 
-- [ ] 1. Spec: update `docs/process.md`:
+- [x] 1. Spec: update `docs/process.md`:
   - "GitHub access" and the `issue_tracker` rule;
   - the settings comment;
   - the ISSUES.md format (`moved`, `Moved to:`);
