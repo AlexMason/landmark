@@ -38,23 +38,25 @@ When a Git remote exists, `gh` is the interface to it for the rest of the proces
 - Checks 1–2 pass and `gh repo view` cannot resolve the repository (`Could not resolve to a Repository`) → 3b.
 - Any other failure → **stop**. Show which check failed and its output. Offer: fix it (install `gh`, run `gh auth login`, or create the repository on the remote) and re-run init; or explicitly choose `issue_tracker: file` for this repo. Do not pick for the user and do not continue with `github` unverified.
 
-A GitHub repository is created only on the user's explicit yes, never on your own initiative.
+A GitHub repository is created only on the user's explicit yes, never on your own initiative. 3a and 3b share two procedures:
+
+- **Switching account.** If the account that should own the repository is not the host's active one, ask before running `gh auth switch --hostname <host> --user <account>`: it changes `gh`'s active account for every use on this machine. No → **stop**; offer: switch yourself and re-run init, use the active account, or no repository (`issue_tracker: file`).
+- **Creating the repository.** Every offer to create one says that the existing history of the branches init pushes (`default_branch`, and the integration branch under gitflow) will be uploaded, readable by anyone if the repository is public. Once the user accepts, ask for the **visibility**: `private`, preselected; `public`; `internal`, offered only when the owner is an organization. Run `GH_HOST=<host> gh repo create <owner>/<name> --<visibility>`, adding `--source . --remote origin` when there is no remote yet. Never pass `--push`: a new repository may have no commits yet; step 6 pushes. A failure (name taken, no permission on the organization, `internal` unavailable) → **stop**: show the output; offer another owner, name, or visibility, or no repository (`issue_tracker: file`). Then run the three checks above against `origin`; any failure is the stop above.
 
 #### 3a. No remote: offer to create the repository
 
 1. Run `gh --version` and `gh auth status --json hosts`. If `gh` is missing, or no host has an account with `state: success`, there is nothing to offer: `issue_tracker` will be `file`. Tell the user there is no remote and why creating one was not offered (`gh` not installed, or not logged in; `gh auth login` and a re-run would enable it).
-2. Offer to create the repository; preselect **no**. With the offer, ask for the host only when several hosts have a logged-in account, and for the account only when that host has several (list them, marking the active one). Say that the existing history of the branches init pushes (`default_branch`, and the integration branch under gitflow) will be uploaded, readable by anyone if the repository is public. Declined → `issue_tracker` will be `file`; say so.
-3. If the chosen account is not the host's active one, ask before running `gh auth switch --hostname <host> --user <account>`: it changes `gh`'s active account for every use on this machine. No → **stop**; offer: switch yourself and re-run init, use the active account, or no repository (`issue_tracker: file`).
-4. Ask, in one batch: **owner** (the account, or one of its organizations from `GH_HOST=<host> gh org list`), **name** (default: the directory name), and **visibility** (`private`, preselected; `public`; `internal`, offered only when the owner is an organization).
-5. Run `GH_HOST=<host> gh repo create <owner>/<name> --<visibility> --source . --remote origin`. Do not pass `--push`: a new repository may have no commits yet; step 6 pushes. A failure (name taken, no permission on the organization, `internal` unavailable) → **stop**: show the output; offer another owner, name, or visibility, or no repository (`issue_tracker: file`).
-6. Run the three checks above against `origin`. They must pass; any failure is the stop above. Then, on a re-run whose stored `issue_tracker` is `file`, continue with 3c.
+2. Offer to create the repository; preselect **no**. With the offer, ask for the host only when several hosts have a logged-in account, and for the account only when that host has several (list them, marking the active one). Declined → `issue_tracker` will be `file`; say so.
+3. **Switching account** to the chosen account.
+4. **Creating the repository**, asking in the same batch as the visibility for the **owner** (the account, or one of its organizations from `GH_HOST=<host> gh org list`) and the **name** (default: the directory name).
+5. On a re-run whose stored `issue_tracker` is `file`, continue with 3c.
 
 #### 3b. The remote's repository cannot be resolved
 
 Several accounts may be logged in, so "not found" can mean the wrong account is active. **Stop**. Show the `gh repo view` output, the host's active account, and its other logged-in accounts (`gh auth status --json hosts`), and ask which account owns `<owner>/<repo>`.
 
-- Another account → switch to it on the user's yes, as in 3a step 3, then re-run the three checks. All pass → `gh` is verified.
-- The repository still cannot be resolved with the account the user confirmed → offer to create `<owner>/<repo>` from the remote URL; preselect **no**. Ask only for the visibility (as in 3a step 4) and give the history warning from 3a step 2. Yes → `GH_HOST=<host> gh repo create <owner>/<repo> --<visibility>` (the remote is already set; failures as in 3a step 5), then the three checks.
+- Another account → **Switching account**, then re-run the three checks. All pass → `gh` is verified.
+- The repository still cannot be resolved with the account the user confirmed → offer to create `<owner>/<repo>` from the remote URL; preselect **no**. Yes → **Creating the repository** with that owner and name.
 - Declined, or the user does not confirm an account → **stop** with the alternatives above: fix it and re-run init, or explicitly choose `issue_tracker: file`.
 
 #### 3c. Migrate open issues (re-run with a stored `file` only)
