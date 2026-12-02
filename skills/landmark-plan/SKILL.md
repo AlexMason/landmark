@@ -1,6 +1,6 @@
 ---
 name: landmark-plan
-description: Turn an issue into an approved implementation plan — research the codebase, interview the user Socratically, decide everything significant, and write docs/plans/YYYYMMDD-<issue>-<slug>.md. Creates the feature branch in the workspace the user chooses (a dedicated Git worktree, or in place in the main checkout). Use when the user says "plan this", "plan issue N", or wants to start work on something that has an issue but no plan.
+description: Turn an issue into an approved implementation plan — research the codebase, interview the user Socratically, decide everything significant, and write docs/plans/YYYYMMDD-<issue>-<slug>.md, optionally critiqued by three fresh-context plan reviewers before approval. Creates the feature branch in the workspace the user chooses (a dedicated Git worktree, or in place in the main checkout). Use when the user says "plan this", "plan issue N", or wants to start work on something that has an issue but no plan.
 ---
 
 # landmark-plan
@@ -12,7 +12,7 @@ The most important phase. Every significant decision is made here so that implem
 1. Read the `## Landmark settings` block in `AGENTS.md`. If absent, **stop** and suggest `landmark-init`.
 2. Require an issue number. If the user has not given one and no matching issue exists, **stop**: ask the user to run `landmark-issue` first (invoke it yourself if the harness lets skills call skills), then return here with the number.
 3. Load the issue (`gh issue view <n>` or the entry in `docs/ISSUES.md`).
-4. If a plan for this issue already exists, in `docs/plans/` on `<integration_branch>` or on a local branch for this issue (`git for-each-ref refs/heads/feature/<n>-* refs/heads/fix/<n>-* refs/heads/chore/<n>-* refs/heads/docs/<n>-*`), show its `status` and ask whether to revise it or start over. Do not silently overwrite.
+4. If a plan for this issue already exists, in `docs/plans/` on `<integration_branch>` or on a local branch for this issue (`git for-each-ref refs/heads/feature/<n>-* refs/heads/fix/<n>-* refs/heads/chore/<n>-* refs/heads/docs/<n>-*`), show its `status` and ask whether to revise it or start over. Do not silently overwrite. Exception: a `draft` plan with `plan_review: on` whose **Plan review** section records a `Mode:` but no findings is a plan review in progress; enter its workspace (step 1, existing branch) and resume at step 6 (in mode (b), waiting for the pasted findings).
 5. **In flight.** Find the units of work still open: each local branch under `feature/`, `fix/`, `chore/`, `docs/` (`git for-each-ref --format='%(refname:short)' refs/heads/feature refs/heads/fix refs/heads/chore refs/heads/docs`) whose plan, read from the branch tip (the file `git diff --name-only <integration_branch>...<branch> -- docs/plans/` lists), is not `abandoned` and not done. A `filed` plan is done when its PR is merged (`gh pr view <pr> --json state`) or, with `pr: local`, its issue is closed; otherwise label it `PR open`, or `filing interrupted` when `pr: ""`. Show them in one line before anything else, with status and workspace, e.g. `In flight: #1 in-review (main checkout, in-place), #9 implementing (worktree), #7 PR open`. Say nothing when there are none. This is informational; do not stop.
 
 ## Rule
@@ -32,7 +32,7 @@ git pull --ff-only          # only if the branch has an upstream; no-remote repo
 
 `<branch>` is `<type>/<n>-<slug>`: `<type>` from the issue, `<slug>` a short kebab-case title. `<path>` is `../<repo>.worktrees/<branch with / replaced by ->`, a sibling of the main checkout (`<repo>` is its directory name).
 
-Ask where the work happens, with one question, unless the settings block sets `default_workspace`: then use it without asking and state that it is the repo default (a missing key counts as empty).
+Ask where the work happens unless the settings block sets `default_workspace`: then use it without asking and state that it is the repo default (a missing key counts as empty). In the same batch, ask whether this plan gets a **plan review** (step 6) unless the settings block sets `plan_review` to `on` or `off`: then apply it without asking and state that it is the repo setting. `ask`, empty, or missing means ask: say that three fresh-context reviewers will critique the written plan against the code before you present it, that findings challenging a Decision, the Goal, or a Non-goal come back as questions before approval, and that it is offered every time because decisions made here shape how the software is built.
 
 - **worktree** (recommended): a dedicated Git worktree on `<branch>`; the main checkout stays on `<integration_branch>`, so other work can go on there. A fresh worktree has only tracked files, so untracked dependencies and `.env` may need provisioning.
 - **in-place**: `<branch>` checked out in the main checkout. Nothing to create, but the main checkout stays off `<integration_branch>` until the work is merged.
@@ -50,7 +50,7 @@ If `<branch>` already exists: when it has a worktree (`git worktree list --porce
 
 For a worktree this step created, run `worktree_setup` in it when the settings block sets one; a failure is a **stop**.
 
-Do the rest of this phase in the workspace: read, write, and commit there. Record the answer as `workspace:` when the plan is written (step 5).
+Do the rest of this phase in the workspace: read, write, and commit there. Record the answers as `workspace:` and `plan_review: on | off` when the plan is written (step 5).
 
 When the user says the workspace choice is standing, or the last three plans in `docs/plans/` record the same `workspace` as this answer, offer once to set `default_workspace` to it. Only on an explicit yes, edit the settings block in `AGENTS.md` on `<integration_branch>` in the main checkout (where it is already checked out for a worktree; otherwise stash if dirty, check it out, and return afterwards), commit `chore: set default_workspace in Landmark settings`, and push if it has an upstream. Never change a settings key unasked.
 
@@ -99,7 +99,7 @@ Fill every section. Standards:
 - **Steps** are the contract with `landmark-implement`. Each is one committable unit that leaves the branch working. Tests come before or alongside the code they cover. Typical range is 3–12 steps; more than that suggests the issue should be split.
 - **Testing** is not optional. If there is no `test_command`, the plan must say how correctness will be checked anyway, naming the commands to run (implementation and filing run them in place of `test_command`), and the first step may be to add a test runner.
 - **Risks & open questions** must be empty or each item marked *accepted*.
-- Frontmatter: `issue`, `title`, `type`, `branch`, `status: draft`, `created`, `mode`, `manual_review` (from the issue; `local` | `deployed` | `none`), `workspace` (from step 1: `worktree` | `in-place`), `pr: ""`.
+- Frontmatter: `issue`, `title`, `type`, `branch`, `status: draft`, `created`, `mode`, `manual_review` (from the issue; `local` | `deployed` | `none`), `workspace` (from step 1: `worktree` | `in-place`), `plan_review` (from step 1: `on` | `off`), `pr: ""`.
 
 Commit on the feature branch:
 
@@ -112,9 +112,28 @@ Record the plan path on the issue:
 - `github`: `gh issue comment <n> --body "Plan: docs/plans/<file>"`.
 - `file`: set the issue's `Plan:` line in `docs/ISSUES.md` using the integration-branch procedure, run in the main checkout — `git stash --include-untracked` only if dirty; `git checkout <integration_branch>`; edit; commit `docs: link plan for #<n>`; push only if upstream; `git checkout -`; `git stash pop` if stashed. Do **not** change `Status:`; phase state lives in the plan's frontmatter.
 
-### 6. Present and gate
+### 6. Plan review
 
-Show the user the plan (the whole file, or a tight summary with the Decisions table and Steps list in full), stating its `mode` and `manual_review`. The user may change either here; update the frontmatter if so. `manual_review: deployed` with `mode: interactive` is not a valid combination: ask the user to change one before offering approval.
+Skip this step when `plan_review: off`. Independent eyes on the plan before any code exists; the reviewers must not share context with the planning conversation. The user is present until approval, so this step works the same in both modes.
+
+1. **Capability check.** If the plan's **Plan review** section already records a `Mode:`, follow it (for `sub-agents`, confirm the tool exists; if not, **stop** and say so). Otherwise determine honestly whether you can spawn fresh-context sub-agents. Yes → record `Mode: sub-agents` under **Plan review**. No → **stop** and offer these documented alternatives; do not pick one for the user:
+   - **(a) Shell-driven.** If the harness has a non-interactive mode invokable from the shell, write each lens prompt to a temp file outside the repo and run three separate invocations.
+   - **(b) User-driven.** Write the three filled-in lens prompts to `docs/reviews/<plan-basename>-plan.md` (create the directory), commit it, and ask the user to run each in a fresh session and paste the findings back. End the turn; when they arrive, possibly in a new session, continue at 3.
+   - **(c) Same-context self-review.** Only if the user explicitly accepts the lower confidence. Review each lens yourself; label every finding *"self-review, same context"*.
+   - **Skip** the plan review for this unit: set `plan_review: off`, record `Skipped: <reason>` under **Plan review**, commit with the plan, and go to step 7.
+
+   Record `Mode: <sub-agents|a|b|c>` and commit `docs: #<n> plan review started` before dispatching anything.
+2. **Dispatch.** Read `references/plan-lenses.md` in this skill's directory. For each lens (A feasibility, B design & testing, C security & scalability), build the prompt from the common preamble plus that lens, filling in `{plan_path}`, `{issue}` (`#<n>` and how to read it: `gh issue view <n>`, or its entry in `docs/ISSUES.md` on `<integration_branch>`), `{branch}`, and `{base}` (`<integration_branch>`; `origin/<integration_branch>` when a remote exists). Give each reviewer **nothing else**: not the interview, not your opinion of the plan. Run the three in parallel where the harness allows.
+3. **Reconcile.** Deduplicate (same location and claim → one finding, noting which lenses raised it); resolve contradictions by reading the code yourself and record the reasoning; verify blockers and majors by reading the cited code, and drop anything marked unverified that you cannot confirm. Classify each finding, judging the reviewer's `challenges` field yourself:
+   - *Apply* — it changes no Decision, Goal, or Non-goal (a wrong path, a missing step or test case, an unhandled edge case within the design): fix it in the plan's affected sections.
+   - *Ask* — it challenges a Decision, the Goal, or a Non-goal.
+   - *Dismissed* — wrong, or already covered by the plan (cite where).
+4. **Ask.** Put every *ask* finding to the user in one batch (the structured-question tool when there is one), each with its evidence and two answers: amend the plan as suggested, or keep it. On amend, update the affected sections and the Decision row with the new alternative and reason. On keep, record it as *kept*. Never amend a Decision, the Goal, or a Non-goal without the user's yes.
+5. **Record.** Under **Plan review**: the mode, then every finding (lenses, severity, claim) with its class and what was changed, the user's answer, or why it was dismissed. Delete `docs/reviews/<plan-basename>-plan.md` if it exists. Commit `docs: #<n> plan review`.
+
+### 7. Present and gate
+
+Show the user the plan (the whole file, or a tight summary with the Decisions table and Steps list in full), stating its `mode` and `manual_review`. When the plan review ran, summarize it: findings applied, asked (with the user's answers), and dismissed. The user may change `mode` or `manual_review` here; update the frontmatter if so. `manual_review: deployed` with `mode: interactive` is not a valid combination: ask the user to change one before offering approval.
 
 If `mode: automated`, settle the review mode **before** offering approval, because the user must not be pulled back in once the run starts. Determine honestly whether the harness can spawn fresh-context sub-agents. Yes → record `Mode: sub-agents` under the plan's **Review** section. No → offer, and let the user choose: (a) shell-driven review through the harness's non-interactive mode, if it has one; (c) same-context self-review, labeled lower-confidence, only on the user's explicit acceptance; or switch the plan to `mode: interactive`. The user-driven alternative (b) needs the human mid-run and is not offered. Record the choice as `Mode: <a|c>` under **Review**.
 
@@ -123,7 +142,9 @@ Commit any of these changes with the plan: `docs: plan for #<n> — workflow set
 Offer exactly three options:
 
 - **Approve** → set `status: approved`, commit `docs: approve plan for #<n>`. Interactive: offer `landmark-implement`. Automated: continue straight into `landmark-implement` (invoke it if the harness lets skills call skills; otherwise **stop** and tell the user that running `landmark-implement` is the one step left).
-- **Revise** → take the changes, update the plan, re-present.
+- **Revise** → take the changes, update the plan, re-present. A revision does not re-run the plan review; run step 6 again only when the user asks for it.
 - **Abandon** → set `status: abandoned`, commit, offer to delete the branch (for `worktree`, remove the worktree first: `git worktree remove <path>`, **stop** and ask if it has uncommitted changes).
+
+With `plan_review: off`, the user may still ask for a plan review here ("review the plan"): set `plan_review: on`, commit, run step 6, and present again.
 
 Do not begin implementing inside this skill, even if the user is enthusiastic; implementation is `landmark-implement`'s job, either offered (interactive) or chained to (automated).

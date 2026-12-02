@@ -20,7 +20,7 @@ A plan is committed on its feature branch and reaches the integration branch onl
 1. `docs/plans/*.md` on `<integration_branch>` (`git show <integration_branch>:docs/plans/<file>`; list them with `git ls-tree --name-only <integration_branch> docs/plans/`).
 2. Every local work branch: `git for-each-ref --format='%(refname:short)' refs/heads/feature refs/heads/fix refs/heads/chore refs/heads/docs`. For each, the plan is the `docs/plans/*-<n>-*.md` file the branch adds (`git diff --name-only <integration_branch>...<branch> -- docs/plans/`), read from the branch tip.
 
-When the same plan exists in both, the branch copy is the current one. Treat only files whose frontmatter has an `issue:` key as plans; ignore the rest. For each plan, read `issue`, `title`, `branch`, `status`, `mode`, `manual_review`, `workspace`, `pr`, and where its workspace is (`git worktree list --porcelain`: the worktree path, or "main checkout"). For plans with `status: implementing`, also count ticked vs. total **Steps**. For `in-review`, note the `Mode:` line under **Review** if present.
+When the same plan exists in both, the branch copy is the current one. Treat only files whose frontmatter has an `issue:` key as plans; ignore the rest. For each plan, read `issue`, `title`, `branch`, `status`, `mode`, `manual_review`, `workspace`, `plan_review`, `pr`, and where its workspace is (`git worktree list --porcelain`: the worktree path, or "main checkout"). For plans with `status: implementing`, also count ticked vs. total **Steps**. For `in-review`, note the `Mode:` line under **Review** if present. For `draft` with `plan_review: on`, note whether the **Plan review** section records a `Mode:` but no findings: a plan review in progress, which `landmark-plan` resumes.
 
 Resolve `filed` plans:
 
@@ -28,7 +28,7 @@ Resolve `filed` plans:
 - `pr: ""` → **filing was interrupted** (the plan was marked filed but no PR was recorded): check `gh pr list --head <branch> --state all` for a PR the plan does not record; either way the next step is `landmark-file`, which resumes.
 - `pr: local` → done when the issue is under **Closed** in `docs/ISSUES.md`.
 
-If no plans are found, say so. If `docs/reviews/` contains files, mention them: each is a user-driven review in progress.
+If no plans are found, say so. If `docs/reviews/` contains files, mention them: each is a user-driven review in progress, a plan review when the name ends in `-plan.md`, otherwise a code review.
 
 ### 3. Git
 
