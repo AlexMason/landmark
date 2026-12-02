@@ -178,7 +178,7 @@ The implementation does not create a real GitHub repository. Manual test steps f
   - the capability table's init row.
 
   Update `README.md` line 99 to match. Run `./scripts/check.sh`.
-- [ ] 2. `landmark-init` repo creation:
+- [x] 2. `landmark-init` repo creation:
   - rewrite step 3 per the flowchart (creation offer, host and account selection, switching on yes, owner/name/visibility, history warning, not-found branch);
   - step 4 `issue_tracker` derivation;
   - step 6 push of `default_branch`;
@@ -200,6 +200,8 @@ The implementation does not create a real GitHub repository. Manual test steps f
 - *Accepted:* behavior is verified by walk-through, not execution, because creating real repositories during the automated run is a side effect the user did not authorize.
 
 ## Implementation notes
+
+- 2026-12-01 (minor): step 6 pushes the integration branch whenever the remote lacks it, not only when init just created `dev`. Without this, a re-run that creates the repository for an existing `dev` would push `main` but leave `dev` (the PR base) off the remote. Same check (`git ls-remote`) and order as Decision 6.
 
 ## Review
 

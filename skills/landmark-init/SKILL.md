@@ -25,17 +25,37 @@ If any step cannot be completed as written, stop, say exactly what is missing, a
 
 ### 3. Test the remote and `gh` access
 
-When a Git remote exists, `gh` is the interface to it for the rest of the process. Verify that it works now, while the user is present to fix it. On a re-run where `AGENTS.md` already has a settings block, test only if its `issue_tracker` is `github`; a stored `file` stands.
+When a Git remote exists, `gh` is the interface to it for the rest of the process. Verify that it works now, while the user is present to fix it. On a re-run where `AGENTS.md` already has a settings block: a stored `github` is tested as below; a stored `file` stands and is not tested, except that with no remote the offer in 3a still applies.
 
 - `git remote -v`. Use `origin`; if there is no `origin` but other remotes, ask which one.
-- No remote → skip the test; `issue_tracker` will be `file`. Tell the user why.
+- No remote → 3a.
 - Remote host is not GitHub (e.g. `gitlab.com`, `bitbucket.org`) → skip the test; `issue_tracker` will be `file`. Tell the user why.
 - Otherwise run all three, in order, against the remote's host and `<owner>/<repo>`:
   1. `gh --version`
   2. `gh auth status --hostname <host>`
   3. `gh repo view <owner>/<repo>`
 - All pass → `gh` is verified.
-- Any fails → **stop**. Show which check failed and its output. Offer: fix it (install `gh`, run `gh auth login`, or create the repository on the remote) and re-run init; or explicitly choose `issue_tracker: file` for this repo. Do not pick for the user and do not continue with `github` unverified.
+- Checks 1–2 pass and `gh repo view` cannot resolve the repository (`Could not resolve to a Repository`) → 3b.
+- Any other failure → **stop**. Show which check failed and its output. Offer: fix it (install `gh`, run `gh auth login`, or create the repository on the remote) and re-run init; or explicitly choose `issue_tracker: file` for this repo. Do not pick for the user and do not continue with `github` unverified.
+
+A GitHub repository is created only on the user's explicit yes, never on your own initiative.
+
+#### 3a. No remote: offer to create the repository
+
+1. Run `gh --version` and `gh auth status --json hosts`. If `gh` is missing, or no host has an account with `state: success`, there is nothing to offer: `issue_tracker` will be `file`. Tell the user there is no remote and why creating one was not offered (`gh` not installed, or not logged in; `gh auth login` and a re-run would enable it).
+2. Offer to create the repository; preselect **no**. With the offer, ask for the host only when several hosts have a logged-in account, and for the account only when that host has several (list them, marking the active one). Say that the existing history of the branches init pushes (`default_branch`, and the integration branch under gitflow) will be uploaded, readable by anyone if the repository is public. Declined → `issue_tracker` will be `file`; say so.
+3. If the chosen account is not the host's active one, ask before running `gh auth switch --hostname <host> --user <account>`: it changes `gh`'s active account for every use on this machine. No → **stop**; offer: switch yourself and re-run init, use the active account, or no repository (`issue_tracker: file`).
+4. Ask, in one batch: **owner** (the account, or one of its organizations from `GH_HOST=<host> gh org list`), **name** (default: the directory name), and **visibility** (`private`, preselected; `public`; `internal`, offered only when the owner is an organization).
+5. Run `GH_HOST=<host> gh repo create <owner>/<name> --<visibility> --source . --remote origin`. Do not pass `--push`: a new repository may have no commits yet; step 6 pushes. A failure (name taken, no permission on the organization, `internal` unavailable) → **stop**: show the output; offer another owner, name, or visibility, or no repository (`issue_tracker: file`).
+6. Run the three checks above against `origin`. They must pass; any failure is the stop above.
+
+#### 3b. The remote's repository cannot be resolved
+
+Several accounts may be logged in, so "not found" can mean the wrong account is active. **Stop**. Show the `gh repo view` output, the host's active account, and its other logged-in accounts (`gh auth status --json hosts`), and ask which account owns `<owner>/<repo>`.
+
+- Another account → switch to it on the user's yes, as in 3a step 3, then re-run the three checks. All pass → `gh` is verified.
+- The repository still cannot be resolved with the account the user confirmed → offer to create `<owner>/<repo>` from the remote URL; preselect **no**. Ask only for the visibility (as in 3a step 4) and give the history warning from 3a step 2. Yes → `GH_HOST=<host> gh repo create <owner>/<repo> --<visibility>` (the remote is already set; failures as in 3a step 5), then the three checks.
+- Declined, or the user does not confirm an account → **stop** with the alternatives above: fix it and re-run init, or explicitly choose `issue_tracker: file`.
 
 ### 4. Determine settings
 
@@ -55,7 +75,7 @@ Derive the rest:
 
 - `default_branch` — the repo's existing production branch name. Use `main` if it exists or the repo is new. If the repo uses another name (e.g. `master`), **do not rename it**; ask whether to treat it as production and record that name.
 - `integration_branch` — `dev` under gitflow; the same value as `default_branch` under trunk.
-- `issue_tracker` — `github` if step 3 verified `gh` access to a GitHub remote; `file` if there is no remote or it is not on GitHub (or the user explicitly chose `file` after a step 3 failure). Tell the user which and why.
+- `issue_tracker` — `github` if step 3 verified `gh` access to a GitHub remote, including a repository created in step 3; `file` if there is no remote and no repository was created, the remote is not on GitHub, or the user explicitly chose `file` after a step 3 failure. Tell the user which and why.
 - `merge_strategy` — `squash` unless the user says otherwise.
 
 ### 5. Write the files
@@ -78,8 +98,9 @@ Fill every key in the settings block from step 4. Write all keys explicitly, inc
 
 1. If the integration branch exists, check it out (sync it first: `git pull --ff-only` only if it has an upstream). Otherwise stay on `default_branch`.
 2. Commit the bootstrap: `chore: initialize Landmark <version>`. On a brand-new repo this is the first commit.
-3. Under gitflow, if `dev` does not exist: `git checkout -b dev` from the branch you just committed on. If a remote exists, `git push -u origin dev`.
-4. Return to the branch the user was on, if it was something else.
+3. Under gitflow, if `dev` does not exist: `git checkout -b dev` from the branch you just committed on.
+4. If a remote exists, push each branch it lacks (`git ls-remote --exit-code --heads origin <branch>` fails), in this order: `default_branch`, then the integration branch under gitflow, each with `git push -u origin <branch>`. Pushing `default_branch` first makes it the default branch of a repository created in step 3. A rejected push is a **stop**: show the error; never force-push.
+5. Return to the branch the user was on, if it was something else.
 
 ### 7. Report
 
@@ -89,6 +110,7 @@ Tell the user:
 - which branches exist and which is the integration branch,
 - the settings block as written,
 - whether the `## Landmark process` section was added, replaced, or left as is,
-- what `issue_tracker` was chosen and why, including the result of the `gh` access test when a remote exists.
+- what `issue_tracker` was chosen and why, including the result of the `gh` access test when a remote exists,
+- whether a GitHub repository was created (URL, visibility, and account) and which branches were pushed, or why creating one was not offered or was declined.
 
 Then offer: "Start with `landmark-issue` to capture the first unit of work?"
