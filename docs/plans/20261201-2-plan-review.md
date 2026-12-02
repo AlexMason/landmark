@@ -141,6 +141,8 @@ Manual test steps (`manual_review: none`, for the hand-over):
 
 ## Implementation notes
 
+- 2026-12-01 (minor, automated): `landmark-status` also reads `plan_review`, notes a plan review in progress for `draft` plans, and names it in the `draft` next-action row. The Design listed only the `docs/reviews/*-plan.md` line; this supports Decision 14 and changes no Decision, interface, dependency, or step.
+
 ## Plan review
 
 Not run (`plan_review` does not exist yet in this repository's settings).
@@ -148,3 +150,26 @@ Not run (`plan_review` does not exist yet in this repository's settings).
 ## Review
 
 Mode: sub-agents
+
+Reviewers: A (plan conformance & correctness), B (code quality), C (security & scalability), fresh-context sub-agents. `./scripts/check.sh` passes.
+
+**Related, fixed**
+- R2 (A3, C2; minor) Reconcile dropped unverifiable findings, which would discard design findings about code the plan introduces. Now verifies only claims about existing code and keeps design findings, labeled unverified, when they hold (`landmark-plan` step 6.3, process.md 3.2.8). `bedf26e`
+- R3 (A4, B2, C3; minor) `landmark-status` told plan-review prompt files apart by the `-plan.md` suffix, which a slug ending in `plan` also produces. Now classifies against known plan basenames. `a271e64`
+- R4 (A2; minor) `landmark-plan` did not say a plan without `plan_review` reads as `off`. `3057411`
+- R5 (B3; minor) `landmark-status`'s `draft` next-action row ignored a plan review in progress. `ec01ff1`
+- R6 (B4; minor) The resume instruction pointed into step 1, whose questions would be asked again; now enters the workspace from the plan's `workspace:` field without asking. `554627a`
+
+**Related, stopped: needs a plan amendment**
+- R1 (A1 major, B1, C1; all three lenses) A plan review is "in progress" when **Plan review** has a `Mode:` and no findings, so a review that finished with zero findings is resumed (re-dispatching three reviewers, or re-asking the user in mode (b)), and an interrupted re-run with earlier findings present is never resumed. Proposed fix: step 6.5 always ends with `Outcome: <n> applied, <n> asked (<n> amended, <n> kept), <n> dismissed`; "in progress" becomes `Mode:` without `Outcome:`; a requested re-run starts a dated `Run <k>` subsection. Changes Decision 14's detection rule, so it waits for the user.
+
+**Deferred nits**
+- B5: one `landmark-plan` run can do the sub-agent capability check twice (step 6.1 and, for automated plans, step 7); reuse a recorded `Mode: sub-agents`.
+- B6: no commit message named for "Skip" and for "review the plan" at the gate.
+- B7: `plan_review` comment in the template frontmatter is two columns off `workspace`'s.
+- B8: `scripts/check.sh` could enforce one `version` across the three settings blocks and an identical process section in the asset and `AGENTS.md`.
+- C4: the *ask* batch in step 6.4 has no size cap; some question tools take only a few per call.
+- A5: `landmark-status` changes beyond the Design (recorded under Implementation notes).
+
+**Dismissed**
+- None.
