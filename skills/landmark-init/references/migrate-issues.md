@@ -29,9 +29,13 @@ Declined → keep `issue_tracker: file`; the new remote is used only for pushing
 
 For each open issue, in ID order:
 
+For each open issue, in ID order, pass the text from `docs/ISSUES.md` without letting the shell interpret it: the title in single quotes (each `'` in it written as `'\''`), and the body through a quoted heredoc (`<<'EOF'`), never inside double quotes, where backticks and `$` would run or expand.
+
 ```
 gh label create <type> 2>/dev/null || true
-gh issue create --title "<title>" --label "<type>" --body "<body>"
+gh issue create --title '<title>' --label '<type>' --body-file - <<'EOF'
+<body>
+EOF
 ```
 
 Body:
