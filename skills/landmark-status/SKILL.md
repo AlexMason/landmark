@@ -28,7 +28,7 @@ Resolve `filed` plans:
 - `pr: ""` → **filing was interrupted** (the plan was marked filed but no PR was recorded): check `gh pr list --head <branch> --state all` for a PR the plan does not record; either way the next step is `landmark-file`, which resumes.
 - `pr: local` → done when the issue is under **Closed** in `docs/ISSUES.md`.
 
-If no plans are found, say so. If `docs/reviews/` contains files, mention them: each is a user-driven review in progress, a plan review when the name ends in `-plan.md`, otherwise a code review.
+If no plans are found, say so. If `docs/reviews/` contains files, mention them: each is a user-driven review in progress. Classify each against the plan basenames found above: `<plan-basename>-plan.md` is a plan review, `<plan-basename>.md` a code review (a suffix check alone misreads a plan whose slug ends in `plan`).
 
 ### 3. Git
 
