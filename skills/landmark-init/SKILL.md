@@ -30,10 +30,10 @@ When a Git remote exists, `gh` is the interface to it for the rest of the proces
 - `git remote -v`. Use `origin`; if there is no `origin` but other remotes, ask which one.
 - No remote → 3a.
 - Remote host is not GitHub (e.g. `gitlab.com`, `bitbucket.org`) → skip the test; `issue_tracker` will be `file`. Tell the user why.
-- Otherwise run all three, in order, against the remote's host and `<owner>/<repo>`:
+- Otherwise run all three, in order, against the remote's host and `<owner>/<repo>` (`GH_HOST` makes `gh` target that host even when it is logged in to several):
   1. `gh --version`
   2. `gh auth status --hostname <host>`
-  3. `gh repo view <owner>/<repo>`
+  3. `GH_HOST=<host> gh repo view <owner>/<repo>`
 - All pass → `gh` is verified.
 - Checks 1–2 pass and `gh repo view` cannot resolve the repository (`Could not resolve to a Repository`) → 3b.
 - Any other failure → **stop**. Show which check failed and its output. Offer: fix it (install `gh`, run `gh auth login`, or create the repository on the remote) and re-run init; or explicitly choose `issue_tracker: file` for this repo. Do not pick for the user and do not continue with `github` unverified.
