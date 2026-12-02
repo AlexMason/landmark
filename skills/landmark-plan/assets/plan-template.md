@@ -8,6 +8,7 @@ created: <YYYY-MM-DD>
 mode: <interactive | automated>
 manual_review: <local | deployed | none>
 workspace: <worktree | in-place>   # chosen when landmark-plan creates the branch
+plan_review: <on | off>          # from the plan_review setting, or the user's answer when it is ask or empty
 pr: ""
 ---
 
@@ -54,6 +55,10 @@ One checkbox per committable unit. Each step should leave the branch in a workin
 ## Risks & open questions
 
 Empty when the plan is approved, or each item is explicitly marked *accepted*.
+
+## Plan review
+
+Filled in by the plan review when `plan_review: on`, before approval. Review mode, then each finding with its lenses and severity, and how it was handled: applied to the plan, asked (with the user's answer: amended or kept), or dismissed and why. Each run ends with `Outcome: <n> applied, <n> asked (<n> amended, <n> kept), <n> dismissed`; a re-run gets its own `### Run <k> (<date>)` subsection.
 
 ## Implementation notes
 

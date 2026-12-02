@@ -67,7 +67,7 @@ AGENTS.md           project instructions + Landmark settings block
 CLAUDE.md           "@AGENTS.md" shim for Claude Code
 docs/plans/         YYYYMMDD-<n>-<slug>.md — one per unit of work, always with frontmatter
 docs/ISSUES.md      only when issue_tracker: file
-docs/reviews/       only in user-driven review mode (see 3.4); removed when the review completes
+docs/reviews/       only in user-driven review mode (see 3.2 and 3.4); removed when the review completes
 ```
 
 All Landmark documents live under `docs/`. Nothing else goes in `docs/` on Landmark's account. Tools that scan `docs/plans/` treat only files with an `issue:` frontmatter key as plans.
@@ -78,7 +78,7 @@ All Landmark documents live under `docs/`. Nothing else goes in `docs/` on Landm
 
 ```yaml
 landmark:
-  version: "0.2.0"
+  version: "0.3.0"
   branching: gitflow            # gitflow | trunk
   default_branch: main          # production branch (whatever the repo actually uses)
   integration_branch: dev       # under trunk: same value as default_branch
@@ -92,6 +92,7 @@ landmark:
   default_mode: ""              # interactive | automated; empty = ask per unit of work
   default_manual_review: ""     # local | deployed | none; empty = ask per unit of work
   default_workspace: ""         # worktree | in-place; empty = ask per unit of work
+  plan_review: ""               # on | off | ask; empty = ask. on: fresh-context reviewers critique each plan before approval (3.2.8)
   worktree_setup: ""            # run in every new worktree, e.g. "npm ci"; empty = none
   ship: ""                      # pr | merge; empty = pr: merge only when asked. merge: sign-off ships (3.5.5)
   post_merge: ""                # run after Landmark merges into the integration branch; output reported
@@ -103,6 +104,8 @@ landmark:
 **Test commands at init.** When the project has no test or coverage command, `landmark-init` offers the runner built into the language toolchain the repository already uses (for example `node --test`, `bun test`, `deno test`, `go test ./...`, `cargo test`, `python -m unittest discover`, `dotnet test`), and that toolchain's built-in coverage where one exists (`node --test --experimental-test-coverage`, `bun test --coverage`, `deno test --coverage`, `go test -cover ./...`). It confirms the toolchain is installed and runs the command once before offering it. It never offers anything that needs a new dependency; where the toolchain has no built-in runner or coverage, it says so and leaves the key empty. The value is written only if the user accepts it. A re-run of init offers the same for a `test_command` or `coverage_command` that is still empty.
 
 **Repo defaults.** `default_mode`, `default_manual_review`, and `default_workspace` answer the matching per-unit question without asking it. The agent states the value it applied and that it came from the repo default ("Mode: automated (repo default)"), and the user can still change it for one unit of work at the plan approval gate. A default that is not available for the unit of work (`local` without `dev_environment`, `deployed` without `mode: automated`) is not applied; the question is asked. Empty means the question is asked, as before.
+
+**Plan review.** `plan_review` decides whether planning runs the plan review (3.2.8) before the approval gate. `on` and `off` are applied without asking and stated ("Plan review: on (repo setting)"). `ask`, and an empty or missing key, mean the question is asked for each unit of work: decisions made at the plan stage shape how the software is built, so the review is always offered unless the repo has opted in or out. The answer is recorded in the plan as `plan_review: on | off`.
 
 **Worktree setup.** Whenever a phase creates a worktree, it runs `worktree_setup` in it (when set) before anything else; a failure is a stop. When it is empty and a check or `dev_environment` fails in a fresh worktree for missing untracked files, the stop-and-ask in Workspace applies, and the agent offers to record the user's answer as `worktree_setup`.
 
@@ -131,7 +134,7 @@ landmark:
 
 ### The process section
 
-`AGENTS.md` is the one file every harness loads at session start, so it carries the process itself, not only configuration. Below the settings block, `landmark-init` writes a `## Landmark process` section delimited by `<!-- landmark:process:begin -->` and `<!-- landmark:process:end -->` markers. It states that the process applies to every change, maps plan `status` to the next skill, and restates the non-negotiables: no code without an approved plan, the human gates, the branch and workspace rules, one commit per step, `gh` for GitHub, and stop-don't-improvise. This document is the source; the section in `skills/landmark-init/assets/AGENTS.md` must not drift from it.
+`AGENTS.md` is the one file every harness loads at session start, so it carries the process itself, not only configuration. Below the settings block, `landmark-init` writes a `## Landmark process` section delimited by `<!-- landmark:process:begin -->` and `<!-- landmark:process:end -->` markers. It states that the process applies to every change, maps plan `status` to the next skill, and restates the non-negotiables: no code without an approved plan, the human gates, the branch and workspace rules, the plan review, one commit per step, `gh` for GitHub, and stop-don't-improvise. This document is the source; the section in `skills/landmark-init/assets/AGENTS.md` must not drift from it.
 
 Landmark owns everything between the markers. Re-running init replaces it, so project instructions go outside it. Skills still read only the settings block.
 
@@ -174,7 +177,7 @@ Every skill validates the incoming status before acting. A mismatch is a stop-an
 
 ### Workflow mode
 
-These plan frontmatter keys record how a unit of work runs. The issue phase asks for `mode` and `manual_review`; the plan phase asks for `workspace` when it creates the branch (see Workspace in section 1). A repo default (section 1, Settings block) answers any of the three without asking. The plan phase copies the issue's answers into the plan and confirms them at the approval gate.
+These plan frontmatter keys record how a unit of work runs. The issue phase asks for `mode` and `manual_review`; the plan phase asks for `workspace` when it creates the branch (see Workspace in section 1), and for `plan_review` in the same batch (see Plan review in section 1). A repo default or setting (section 1, Settings block) answers any of them without asking. The plan phase copies the issue's answers into the plan and confirms them at the approval gate.
 
 - `mode: interactive | automated` (default `interactive`).
 - `manual_review: local | deployed | none` — when and where the user tests by hand.
@@ -184,6 +187,7 @@ These plan frontmatter keys record how a unit of work runs. The issue phase asks
 
   The agent never starts `dev_environment` unless the value is `local`. Plans written before these values existed say `true` (read as `local`) or `false` (read as `none`).
 - `workspace: worktree | in-place` — chosen and recorded by the plan phase when it creates the branch (3.2.2). Empty only in plans that predate this; implementation then asks (3.3.1).
+- `plan_review: on | off` — whether the plan review (3.2.8) runs before approval. Set by the plan phase from the `plan_review` setting or the user's answer. A plan without the key (written before this setting existed) reads as `off`.
 
 **Interactive** is the process as written in section 3: each phase ends by offering the next, and the user decides on each review finding.
 
@@ -191,7 +195,7 @@ These plan frontmatter keys record how a unit of work runs. The issue phase asks
 
 - does **not** suppress stop conditions. The deviation rule (3.3.4; minor deviations, as defined there, are recorded and do not stop), a missing required tool, a failing test that cannot be fixed on the branch, a dirty worktree, and every other stop in the skills still stop the run, name what is missing, and wait for the user. The run resumes from plan state.
 - never approves a plan or signs off a review on its own. After the hand-over the user signs off (3.4.7), and filing follows only on their request. The exception is `manual_review: deployed`, whose sign-off and merge approval the user gave with the plan approval: the run files and ships without stopping, and the hand-over comes after the merge.
-- cannot use the user-driven review alternative (3.4.2b), which needs the human mid-run. The plan phase therefore checks review capability before the user approves (3.2.8), so the user is not pulled back in once the run is under way.
+- cannot use the user-driven review alternative (3.4.2b), which needs the human mid-run. The plan phase therefore checks review capability before the user approves (3.2.9), so the user is not pulled back in once the run is under way. The plan review (3.2.8) is not part of the run: it happens before approval, while the user is present, in both modes.
 - chains by invoking the next skill. A harness that cannot call skills from skills stops at each hand-off and tells the user the one command left (`landmark-implement`, then `landmark-review`, and with `manual_review: deployed`, `landmark-file`); the run resumes from plan state.
 
 ## 3. Phases
@@ -235,13 +239,19 @@ Next ID: 3
 **Purpose:** make every significant decision before any code is written.
 
 1. Require an issue number. If none exists, stop and have the issue phase run first.
-2. Sync the integration branch. Ask where the work happens: `worktree` (recommended) or `in-place` (Workspace, section 1), unless `default_workspace` is set, which is applied and stated. Create `<type>/<n>-<slug>` in that workspace: for `worktree`, create the branch from the integration branch, add its worktree, and run `worktree_setup` in it, so the main checkout stays on the integration branch; for `in-place`, create and check it out in the main checkout. The rest of planning runs in the workspace.
+2. Sync the integration branch. Ask where the work happens: `worktree` (recommended) or `in-place` (Workspace, section 1), unless `default_workspace` is set, which is applied and stated. In the same batch, ask whether this plan gets a plan review (step 8), unless `plan_review` is `on` or `off`, which is applied and stated (Plan review, section 1). Create `<type>/<n>-<slug>` in that workspace: for `worktree`, create the branch from the integration branch, add its worktree, and run `worktree_setup` in it, so the main checkout stays on the integration branch; for `in-place`, create and check it out in the main checkout. The rest of planning runs in the workspace.
 3. **Research pass 1.** Read the parts of the codebase the issue touches: entry points, data model, existing patterns, tests. In large repos, fan out to sub-agents if the harness supports them.
 4. **Interview.** Socratic, in small batches (3–5 questions). Surface assumptions rather than confirm them. Cover at minimum: scope boundaries and non-goals; data and interface shape; failure modes and edge cases; migration / backward compatibility; test strategy; definition of done. Mode and manual review come from the issue; ask for them here only if the issue lacks them. Use the harness's structured-question tool when available.
 5. **Research pass 2.** Verify the decisions from the interview against the code. Loop back to the user if something does not hold.
-6. **Write the plan** from the template to `docs/plans/YYYYMMDD-<n>-<slug>.md`, with `mode` and `manual_review` from the issue and `workspace` from step 2. Every to-do item must be a single committable step. Testing is part of the plan; if there is no `test_command`, the plan states how correctness will be checked instead. "Risks & open questions" should be empty or explicitly accepted.
+6. **Write the plan** from the template to `docs/plans/YYYYMMDD-<n>-<slug>.md`, with `mode` and `manual_review` from the issue and `workspace` and `plan_review` from step 2. Every to-do item must be a single committable step. Testing is part of the plan; if there is no `test_command`, the plan states how correctness will be checked instead. "Risks & open questions" should be empty or explicitly accepted.
 7. Commit on the feature branch: `docs: plan for #<n> — <title>`. Record the plan path on the issue (GitHub comment, or the `Plan:` line in `docs/ISSUES.md` via the integration-branch procedure).
-8. Present the plan with its `mode` and `manual_review`; the user may change them here. Offer: approve / revise / abandon. In automated mode, the review mode (3.4.2) is settled before approval, because the user must not be pulled back in once the run starts: sub-agents if available, else the shell-driven or same-context alternative with the user's explicit acceptance, else switch the plan to `interactive`; record it as `Mode:` under Review. With `manual_review: deployed`, say plainly that approval also gives the review sign-off and the merge into the integration branch once checks pass, and that the user will next hear from the run after the merge or at a stop condition. `deployed` with `mode: interactive` is not a valid combination: ask the user to change one. On approval set `status: approved`, commit. Interactive: offer to start implementation. Automated: continue straight into implementation.
+8. **Plan review** (only with `plan_review: on`). Independent eyes on the plan before any code exists.
+   - *Capability check*, as in 3.4.2: fresh-context sub-agents if the harness has them; otherwise stop and offer (a) shell-driven, (b) user-driven, with the prompts in `docs/reviews/<plan-basename>-plan.md` (available in automated mode too: the user is present during planning), (c) same-context self-review, labeled lower-confidence, only on the user's explicit acceptance, or skipping the plan review for this unit (`plan_review: off`, the reason recorded). Record the choice as `Mode:` under the plan's "Plan review" section and commit before dispatching.
+   - *Three lenses* (prompts in `skills/landmark-plan/references/plan-lenses.md`), each reviewer given only the plan path, the issue, the work branch, and the base: **A. Feasibility** — do the Context's claims hold in the code, do the hook points exist, are the steps committable and in a working order, does the plan deliver the issue's desired state. **B. Design & testing** — simpler alternatives, missed failure modes and compatibility concerns, whether the Testing section would catch breakage. **C. Security & scalability** of the design.
+   - *Reconcile* as in 3.4.4 (deduplicate, resolve contradictions, verify blockers and majors that cite existing code, downgrading or dropping what cannot be confirmed; findings about the designed, not yet written behavior are judged against the plan text and kept, labeled unverified, when they hold), then classify each finding: *apply* — it touches no Decision, Goal, or Non-goal: fix it in the plan; *ask* — it challenges a Decision, the Goal, or a Non-goal: put it to the user, all such findings in one batch, and amend the plan only on their yes (the Decision row records the new reasoning), otherwise record it as *kept*; *dismissed* — wrong, with the reason.
+   - Record the findings, their handling, and the user's answers under "Plan review", ending with `Outcome: <n> applied, <n> asked (<n> amended, <n> kept), <n> dismissed`, also when there were none: this line marks the run complete. A re-run the user asks for at the gate starts a `Run <k> (<date>)` subsection of its own. Delete `docs/reviews/<plan-basename>-plan.md` if it was created; commit `docs: #<n> plan review`.
+   - *Resume.* A `draft` plan with `plan_review: on` whose "Plan review" section's latest run records a `Mode:` but no `Outcome:` resumes here (in mode (b), waiting for the pasted findings).
+9. Present the plan with its `mode` and `manual_review`, and the outcome of the plan review when it ran (findings per class; the asked ones with the user's answers); the user may change them here. Offer: approve / revise / abandon. A revision does not re-run the plan review unless the user asks. With `plan_review: off`, the user may ask for a plan review here: set `plan_review: on`, commit, run step 8, and return to this step. In automated mode, the review mode (3.4.2) is settled before approval, because the user must not be pulled back in once the run starts: sub-agents if available, else the shell-driven or same-context alternative with the user's explicit acceptance, else switch the plan to `interactive`; record it as `Mode:` under Review. With `manual_review: deployed`, say plainly that approval also gives the review sign-off and the merge into the integration branch once checks pass, and that the user will next hear from the run after the merge or at a stop condition. `deployed` with `mode: interactive` is not a valid combination: ask the user to change one. On approval set `status: approved`, commit. Interactive: offer to start implementation. Automated: continue straight into implementation.
 
 ### 3.3 Implement
 
@@ -314,7 +324,7 @@ The user starts it; it never runs on an agent's initiative, and no unit of work 
 | --------- | --------------------------------------------- | ---------------------------------------------------------------- |
 | init      | `git`; `gh` if a GitHub remote exists         | `gh` logged in with no remote → offer to create the repository; otherwise `issue_tracker: file` |
 | issue     | `git`; `gh` if `issue_tracker: github`        | —                                                                |
-| plan      | `git` (worktrees only for `workspace: worktree`), read access to codebase | sub-agents for research; structured questions |
+| plan      | `git` (worktrees only for `workspace: worktree`), read access to codebase | sub-agents for research; structured questions; sub-agents for the plan review (else alternatives in 3.2.8) |
 | implement | `git` (worktrees only for `workspace: worktree`) | `test_command` (else the plan's stated check); `dev_environment` |
 | review    | `git` (worktrees only for `workspace: worktree`) | sub-agents (else alternatives in 3.4.2)                        |
 | file      | `git`; `gh` if `issue_tracker: github`        | `test_command` (else the plan's stated check; else user confirms); `coverage_command` |
