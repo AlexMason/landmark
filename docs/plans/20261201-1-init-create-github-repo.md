@@ -213,8 +213,39 @@ The implementation does not create a real GitHub repository. Manual test steps f
 - 2026-12-01 (minor): step 6 pushes the integration branch whenever the remote lacks it, not only when init just created `dev`. Without this, a re-run that creates the repository for an existing `dev` would push `main` but leave `dev` (the PR base) off the remote. Same check (`git ls-remote`) and order as Decision 6.
 - 2026-12-01 (minor): the step 1 spec text said an abandoned migration closes the GitHub issues already created; corrected to Decision 15 (init lists them for the user to close).
 - 2026-12-01 (minor): migration stops before the offer when `docs/ISSUES.md` has uncommitted changes in the main checkout, because the migration rewrites that file and is offered only in this run.
-- 2026-12-01 (minor): `skills/landmark-issue/assets/ISSUES.md` also gains the commented `Moved to:` field, matching the format in `docs/process.md`.
+- 2026-12-01 (minor): `skills/landmark-issue/assets/ISSUES.md` also gained a commented `Moved to:` field; removed again in review (finding 5), because `landmark-issue` copies that example into new issues. The field is documented in `docs/process.md` only.
+- 2026-12-01 (minor, review): step 3 names two shared procedures, **Switching account** and **Creating the repository**, which 3a and 3b call by name; the behavior is unchanged (Decision 14 kept: creation stays inline).
+- 2026-12-01 (minor, review): migration checks, before creating any issue, that `landmark-init` steps 5–6 will not stop on the marker pair or the integration-branch checkout. Any other stop after the first issue is created is treated as abandon (Decision 15 extended to every stop).
+- 2026-12-01 (minor, review): before retry or abandon, migration searches GitHub for issues a failed call created (by the footer line), so retry never duplicates them.
 
 ## Review
 
 Mode: sub-agents
+
+Three fresh-context reviewers (A conformance & correctness, B code quality, C security & scalability) on `origin/dev...feature/1-init-create-github-repo`. A found the plan implemented as specified, with no blockers. `./scripts/check.sh` passed for all three.
+
+**Fixed (related):**
+
+| # | Severity | Lenses | Finding | Commit |
+| - | -------- | ------ | ------- | ------ |
+| 1 | major | C | Migration pasted ISSUES.md text into double-quoted `gh` arguments; backticks would run commands and `$` expand, corrupting the migrated issues. Now single-quoted title and quoted-heredoc `--body-file -`. | fix: pass migrated issue text to gh without shell interpretation |
+| 2 | minor | A, B, C | A stop between creating issues (3c) and the step 6 commit orphaned them. Now: foreseeable stops are checked first, and any later stop is treated as abandon. | fix: never leave migrated GitHub issues unrecorded by a foreseeable stop |
+| 3 | minor | C | Retry could duplicate an issue a failed call had created. Now it looks the issue up by its footer first. | fix: find issues a failed gh call created before retrying the migration |
+| 4 | minor | B | The reference file used "step N" for both its own sections and `landmark-init` steps. | fix: name landmark-init steps explicitly in the migration reference |
+| 5 | minor | B | `Moved to:` in the issue template would be copied into new issues. | fix: keep Moved to out of the new-issue template |
+| 6 | minor | A | `gh repo view <owner>/<repo>` used gh's default host, which is wrong when several hosts are logged in. Now `GH_HOST=<host>`. | fix: target the remote's host in the gh repo view check |
+| 7 | minor | B | Step 3 cross-referenced 3a sub-steps from 3b about eight times. Now two named shared procedures. | fix: share account switching and repo creation between 3a and 3b |
+| 8 | minor | B | The manual tests skipped the migration and not-found paths. | fix: cover migration and not-found paths in manual tests |
+
+**Deferred nits (automated mode):**
+- `gh org list` lists at most 30 organizations by default; consider `--limit` or accepting a typed owner (C).
+- `gh label create` runs once per migrated issue rather than once per type (C).
+- Step 3's "any other failure" stop still offers "create the repository on the remote", which 3b now handles (B).
+- The 3c condition is stated at the call site, the heading, and the reference intro (B).
+- The step 4 `issue_tracker` derivation does not itself say that a stored value wins; step 4's intro does (B).
+
+**Unrelated, deferred:**
+- `landmark-issue` step 3 passes `--body "<body>"` in double quotes, the same shell-interpretation risk as finding 1, for issues drafted in conversation (C).
+- `scripts/check.sh` checks only `SKILL.md` for cross-skill references, not `references/` files (B).
+
+**Dismissed:** none.
