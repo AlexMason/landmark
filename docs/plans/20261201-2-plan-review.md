@@ -129,7 +129,7 @@ Manual test steps (`manual_review: none`, for the hand-over):
 
 - [x] 1. Specify the plan review in `docs/process.md`: settings key and `version: "0.3.0"`, Files Landmark owns, section 2 frontmatter key, 3.2 steps, section 4 capability table.
 - [x] 2. `landmark-plan`: add `references/plan-lenses.md`; template frontmatter `plan_review` and `## Plan review` section; SKILL.md precondition 4 resume, step 1 resolution, step 5 frontmatter, new step 6 Plan review, step 7 gate changes; `landmark-status` line on `docs/reviews/*-plan.md`.
-- [ ] 3. `landmark-init`: question in step 4 (with re-run handling); asset settings key, `version: "0.3.0"`, and the process-section bullet.
+- [x] 3. `landmark-init`: question in step 4 (with re-run handling); asset settings key, `version: "0.3.0"`, and the process-section bullet.
 - [ ] 4. `README.md`: the setting and the plan review in the workflow prose; `docs/reviews/` line.
 - [ ] 5. This repo's `AGENTS.md`: `version: "0.3.0"`, `plan_review: "ask"`, process section refreshed from the asset.
 
