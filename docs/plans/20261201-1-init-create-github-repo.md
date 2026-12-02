@@ -3,7 +3,7 @@ issue: 1
 title: "landmark-init: offer to create a GitHub repo when none exists but gh is authorized"
 type: feature
 branch: feature/1-init-create-github-repo
-status: approved
+status: implementing
 created: 2026-12-01
 mode: automated
 manual_review: none
