@@ -249,3 +249,7 @@ Three fresh-context reviewers (A conformance & correctness, B code quality, C se
 - `scripts/check.sh` checks only `SKILL.md` for cross-skill references, not `references/` files (B).
 
 **Dismissed:** none.
+
+Update from `origin/dev`: already contained; no rebase needed.
+
+Hand-over at: 4cb3ee984c
