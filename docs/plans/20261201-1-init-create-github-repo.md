@@ -3,7 +3,7 @@ issue: 1
 title: "landmark-init: offer to create a GitHub repo when none exists but gh is authorized"
 type: feature
 branch: feature/1-init-create-github-repo
-status: in-review
+status: reviewed
 created: 2026-12-01
 mode: automated
 manual_review: none
@@ -253,3 +253,5 @@ Three fresh-context reviewers (A conformance & correctness, B code quality, C se
 Update from `origin/dev`: already contained; no rebase needed.
 
 Hand-over at: 4cb3ee984c
+
+Sign-off: 2026-12-02, "lgtm, file and merge" (review sign-off and merge request).
