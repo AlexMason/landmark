@@ -66,6 +66,12 @@ State lives in the plan file's frontmatter, so any agent in any harness can pick
 | `reviewed`     | Findings resolved, you've tested locally (or `deployed`: signed off at plan approval) | `/landmark-file` |
 | `filed`        | PR open (or local merge accepted)        | merge, or wait         |
 
+### Plan review
+
+Decisions made in planning shape how the software is built, so `/landmark-plan` offers a plan review: once the plan is written, and before you approve it, three fresh-context reviewers check it against the code: is it feasible (do the files, hook points, and step order hold up), is the design and its testing sound, and what are its security and scalability risks. Fixes that leave your decisions alone go straight into the plan. Findings that challenge a decision, the goal, or a non-goal come to you as questions before you approve. Everything is recorded in the plan's Plan review section.
+
+`plan_review` in the settings block decides when it runs: `on` (every plan), `off` (never, though "review the plan" at the approval gate still runs one), or `ask` (asked with the workspace question for each plan). `/landmark-init` asks for it, with `ask` preselected; empty also means `ask`.
+
 ### Automated mode
 
 `/landmark-issue` asks two workflow questions: **interactive or automated**, and **when you test by hand**: `local` (the agent brings up a dev server at the hand-over), `deployed` (you test after the merge, in your own environment), or `none` (steps only). `/landmark-plan` asks where the work happens when it creates the branch: a dedicated worktree, or in place in the main checkout. Answer the same way every time? Set `default_mode`, `default_manual_review`, and `default_workspace` in the settings block and those questions are skipped (the agent says which default it applied). `worktree_setup` (e.g. `npm ci`) runs in every new worktree. The agent offers to set a default when you show a standing preference, and only writes it when you say yes.
@@ -109,7 +115,7 @@ CLAUDE.md            one line: @AGENTS.md  (Claude Code shim; other harnesses re
 docs/
   plans/             YYYYMMDD-<issue>-<slug>.md, one per unit of work
   ISSUES.md          only when issue_tracker is file
-  reviews/           only while a user-driven review is in progress
+  reviews/           only while a user-driven review (of a plan or a branch) is in progress
 ```
 
 Nothing else. Landmark does not add CI, hooks, or tooling to your project.
