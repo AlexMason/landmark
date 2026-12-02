@@ -167,7 +167,16 @@ The implementation does not create a real GitHub repository. Manual test steps f
    - `main` and `dev` are on the remote, with `main` as GitHub's default branch;
    - `issue_tracker: github`.
 4. Repeat in a fresh directory and decline. Confirm `issue_tracker: file` and that no repository was created.
-5. Clean up with `gh repo delete <owner>/lm-init-test --yes`; this needs the `delete_repo` scope, otherwise delete it in the web UI.
+5. Migration:
+   1. In a fresh directory, `git init -b main`, run `landmark-init`, and decline the creation (`issue_tracker: file`).
+   2. Open one issue with `landmark-issue`, with a backtick span such as `` `npm test` `` in its current state.
+   3. Re-run `landmark-init`, and accept both the creation and the migration. Confirm:
+      - the GitHub issue body has the backtick span verbatim and the `Migrated from docs/ISSUES.md #1` footer;
+      - the `docs/ISSUES.md` entry sits under `## Closed` with `Status: moved` and `Moved to:`;
+      - a separate `docs: migrate open issues to GitHub` commit exists;
+      - `issue_tracker: github`.
+6. Not found (only if you have a second account logged in): set `origin` to a private repo owned by the other account, make the first account active, and run `landmark-init`. Confirm that it stops, lists both accounts, and switches only on your yes.
+7. Clean up with `gh repo delete <owner>/<name> --yes` for each test repository; this needs the `delete_repo` scope, otherwise delete it in the web UI.
 
 ## Steps
 
