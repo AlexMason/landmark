@@ -27,7 +27,7 @@ Declined → keep `issue_tracker: file`; the new remote is used only for pushing
 
 ## 3. Create
 
-For each open issue, in ID order:
+Before creating anything, check that the rest of this run can record the migration, so no GitHub issue is left unrecorded by a stop you could foresee: `AGENTS.md` does not have exactly one of the two `landmark:process` markers (`landmark-init` step 5 would stop), and the main checkout can switch to `<integration_branch>` (`landmark-init` step 6). If either fails, stop as `landmark-init` describes for that step, before any issue exists.
 
 For each open issue, in ID order, pass the text from `docs/ISSUES.md` without letting the shell interpret it: the title in single quotes (each `'` in it written as `'\''`), and the body through a quoted heredoc (`<<'EOF'`), never inside double quotes, where backticks and `$` would run or expand.
 
@@ -60,6 +60,8 @@ Record each mapping `#<n> → <url>` as it is created.
 
 - **retry** the remaining issues (only those not yet created; never create one twice), or
 - **abandon** the migration: `docs/ISSUES.md` is left unchanged, `issue_tracker` stays `file`, and the user gets the list of GitHub issues already created, to close them.
+
+If `landmark-init` stops for any other reason after the first issue is created and before the migration commit in its step 6, treat it as **abandon**: report the mapping and the GitHub issues to close.
 
 ## 4. Record
 
