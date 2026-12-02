@@ -56,7 +56,7 @@ Every unit of work can get a **plan review**: after `landmark-plan` writes a pla
 | 11 | `landmark-init` asks for `plan_review` in its question batch with `ask` preselected; on a re-run it is asked as a missing key | Preselect `off` or `on` | User's choice |
 | 12 | Bump the settings `version` to `"0.3.0"` in the init asset, `docs/process.md`, and this repo's `AGENTS.md` | Leave it to `landmark-release` | User's choice; a new settings key is a new version of the block |
 | 13 | This repo's own `AGENTS.md` gets `plan_review: "ask"` and its process section is refreshed from the asset | Leave this repo's settings alone | User asked for it; `ask` matches the init preselection |
-| 14 | Resume: a `draft` plan with `plan_review: on` whose `## Plan review` section records a `Mode:` but no findings resumes the plan review (for (b), waits for the pasted findings) instead of the revise / start-over question | Always ask revise / start over | A user-driven review can span sessions; state lives in the plan |
+| 14 | Resume: a `draft` plan with `plan_review: on` whose `## Plan review` section's latest run records a `Mode:` but no `Outcome:` line resumes the plan review (for (b), waits for the pasted findings) instead of the revise / start-over question. Every completed run ends with `Outcome: <n> applied, <n> asked (<n> amended, <n> kept), <n> dismissed`; a re-run requested at the gate starts a `### Run <k> (<date>)` subsection *(amended 2026-12-02 in review, R1: was "a `Mode:` but no findings", which resumed a completed review with zero findings and never an interrupted re-run)* | Always ask revise / start over | A user-driven review can span sessions; state lives in the plan |
 
 ## Design
 
@@ -88,8 +88,8 @@ Filled in by the plan review when `plan_review: on`, before approval. Review mod
   2. Dispatch three reviewers from `references/plan-lenses.md` with `{plan_path}`, `{issue}` (number and how to read it: `gh issue view <n>` or `docs/ISSUES.md`), `{branch}`, `{base}`; nothing else from the planning conversation.
   3. Reconcile: deduplicate, resolve contradictions by reading the code, verify blockers and majors, classify *apply* / *ask* / *dismissed* (Decision 4).
   4. Apply the *apply* findings to the plan's affected sections. Put the *ask* findings to the user in one batch with the structured-question tool; each answer either amends the plan (the Decision row updated with the new reasoning) or keeps it (recorded as *kept*). Both modes ask: the user is present during planning.
-  5. Record everything under `## Plan review`; delete `docs/reviews/<plan-basename>-plan.md` if it exists; commit `docs: #<n> plan review`.
-- **Step 7, Present and gate** (was 6): the summary includes the plan review outcome (counts per class; asked findings and their answers). Revise does not re-run the plan review unless asked. "Review the plan" with `plan_review: off` sets it `on`, commits, and runs step 6, then returns to the gate.
+  5. Record everything under `## Plan review` and end the run with its `Outcome:` line (Decision 14); delete `docs/reviews/<plan-basename>-plan.md` if it exists; commit `docs: #<n> plan review`.
+- **Step 7, Present and gate** (was 6): the summary includes the plan review outcome (counts per class; asked findings and their answers). Revise does not re-run the plan review unless asked. "Review the plan" with `plan_review: off` sets it `on`, commits, and runs step 6, then returns to the gate. A re-run when a run already has an `Outcome:` starts a `### Run <k> (<date>)` subsection (Decision 14).
 
 ### `references/plan-lenses.md`
 
@@ -124,6 +124,7 @@ Manual test steps (`manual_review: none`, for the hand-over):
 3. With `plan_review: ask`, run `landmark-plan` on an issue: the workspace question and the plan-review question come in one batch; answer `on`: three reviewers run before the gate, `## Plan review` is filled in, and any Decision-challenging finding is asked before approval.
 4. With `plan_review` empty (a 0.2.0 block before re-running init), `landmark-plan` asks the plan-review question as with `ask`.
 5. With `plan_review: off`, the gate appears with no plan review and no question; "review the plan" runs it.
+6. Finish a plan review with zero findings, then run `landmark-plan` for the same issue again: it asks revise / start over instead of re-dispatching reviewers.
 
 ## Steps
 
