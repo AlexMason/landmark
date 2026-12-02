@@ -3,7 +3,7 @@ issue: 2
 title: Optional plan review before implementation, chosen at landmark-init
 type: feature
 branch: feature/2-plan-review
-status: in-review
+status: reviewed
 created: 2026-12-01
 mode: automated
 manual_review: none
@@ -176,3 +176,5 @@ Reviewers: A (plan conformance & correctness), B (code quality), C (security & s
 Update before hand-over (2026-12-02): `origin/dev` is already an ancestor; no rebase needed. `./scripts/check.sh`: 0 failures.
 
 Hand-over at: fceaad6
+
+Signed off by the user on 2026-12-02 ("file and merge").
